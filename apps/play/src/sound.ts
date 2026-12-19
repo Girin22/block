@@ -66,7 +66,7 @@ export class PlaySound {
   /** Whether effects can sound right now, without waiting for a tap. */
   get running() { return !!this.native || this.context?.state === 'running'; }
   /**
-   * Hands the effects to `player` (ids hit0.., pause, resume), letting go of the page's context so the
+   * Hands the effects to `player` (ids hit0.., pause, resume, crack, unroll), letting go of the page's context so the
    * page holds no audio at all, or takes them back with undefined.
    */
   useNative(player?: EffectPlayer) {
@@ -154,21 +154,17 @@ export class PlaySound {
     source.onended = () => { source.disconnect(); gain.disconnect(); };
     source.start();
   }
-  /**
-   * The fortune cookie's crack or its note unrolling, `inSeconds` from now. Where the app plays the
-   * effects itself (iOS, X environment) the stone stands in for the crack and the paper is silent.
-   */
+  /** The fortune cookie's crack or its note unrolling, `inSeconds` from now. Only the crack varies a little from cookie to cookie. */
   fortune(sound: FortuneSound, inSeconds = 0) {
-    if (this.native) { if (sound === 'crack') this.place(true); return; }
+    const rate = sound === 'crack' ? 0.95 + Math.random() * 0.1 : 1;
+    if (this.native) { this.native.play(sound, rate, FORTUNE_GAIN, inSeconds); return; }
     this.unlock(); const context = this.context, output = this.output;
     if (!context || !output || !this.fortuneBuffers) return;
     const at = context.currentTime + inSeconds;
     void this.fortuneBuffers[sound].then(buffer => {
       if (!buffer || context !== this.context) return;
       const source = context.createBufferSource(), gain = context.createGain();
-      source.buffer = buffer; gain.gain.value = FORTUNE_GAIN;
-      // Only the crack varies a little from cookie to cookie.
-      if (sound === 'crack') source.playbackRate.value = 0.95 + Math.random() * 0.1;
+      source.buffer = buffer; source.playbackRate.value = rate; gain.gain.value = FORTUNE_GAIN;
       source.connect(gain).connect(output);
       source.onended = () => { source.disconnect(); gain.disconnect(); };
       source.start(Math.max(at, context.currentTime));
