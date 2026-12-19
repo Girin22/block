@@ -13,10 +13,10 @@ import { onTileOverrides, slotPicture, tileImages, type TileSkin } from './tile-
 import { cue, onCue, onHalloween, PAVER_LIBRARY, pickPaver } from './halloween';
 import { NightSky } from './night-sky';
 import { Glitches } from './glitches';
-import { CHRISTMAS, eventOpen, GREETINGS, greetingPhrases, HALLOWEEN, winterOf } from './events';
-import { Greeting } from './greeting';
+import { CHRISTMAS, eventOpen, HALLOWEEN, winterOf } from './events';
 import { DuckTongs, ducksOn, forceSanta, isSantaDuck, prepareDucks, warmDucks } from './duck';
 import { giftsOn, isGiftTile, isOpened, openGift, prepareGifts, resetGifts, tearOpen } from './gift';
+import { anyFortune, crackFortune, crumble, FortuneNotes, fortuneNote, fortunesOpen, fortuneWinter, isFortuneTile, prepareFortunes, resetFortunes, showFortunesAlways } from './fortune';
 import { Rain } from './rain';
 import { Snow, snowSpriteURLs } from './snow';
 import { AutoPlay } from './auto-stack';
@@ -29,6 +29,8 @@ import stone02URL from '../../../assets/sfx/place/stone-02.wav?url';
 import stone03URL from '../../../assets/sfx/place/stone-03.wav?url';
 import stone04URL from '../../../assets/sfx/place/stone-04.wav?url';
 import stone05URL from '../../../assets/sfx/place/stone-05.wav?url';
+import cookieCrackURL from '../../../assets/sfx/cookie-crack.wav?url';
+import noteUnrollURL from '../../../assets/sfx/note-unroll.wav?url';
 import rainSoundURL from '../../../assets/audio/날씨_비/rain-window.m4a?url';
 import { Soundscape, type Environment } from './ambience';
 import hanokAlleyURL from '../../../assets/audio/거리/L03256-004.m4a?url';
@@ -56,6 +58,8 @@ const showEvents = preview || new URLSearchParams(location.search).has('admin') 
 // before December without changing its date: the picker always carries winter twice, as it is from the
 // first of December (plain snow ducks) and as it is on Christmas Eve and Day (ducks in Santa hats).
 const check = import.meta.env.VITE_CHECK === '1';
+// New Year notes (January): admin, preview and check builds show the fortune cookies on any date.
+showFortunesAlways(showEvents || check);
 const ENVIRONMENTS: { id: PickedEnvironment; label: string; event?: boolean; santa?: boolean }[] = [
   { id: 'off', label: '환경음 끄기' }, { id: 'day', label: '거리' }, { id: 'rain', label: '비' },
   ...(showEvents || eventOpen(HALLOWEEN) ? [{ id: 'halloween' as const, label: '할로윈', event: true }] : []),
@@ -127,15 +131,17 @@ canvas.after(weather); const rain = new Rain(weather, rainAmbience);
 // Christmas: flakes drift on their own canvas; the cover that builds up is drawn by the scene.
 const snowfall = document.createElement('canvas'); snowfall.id = 'snowfall'; snowfall.setAttribute('aria-hidden', 'true');
 weather.after(snowfall); const snow = new Snow(snowfall);
-// Winter's greeting hangs over the board for a moment; a preview or admin build shows both phrases on any date.
-const greeting = new Greeting(play);
-const greetingNow = () => showEvents ? [...GREETINGS] : greetingPhrases();
-const isGift = (tile?: { id: number; white: boolean; w: number; h: number }) => !!tile && tile.white && tile.w + tile.h === 2 && isGiftTile(tile.id) && skin() === 'christmas';
+// A fortune cookie (January) takes its gap before a gift or a snow duck would.
+const isGift = (tile?: { id: number; white: boolean; w: number; h: number }) => !!tile && tile.white && tile.w + tile.h === 2 && isGiftTile(tile.id) && skin() === 'christmas' && !isFortuneTile(tile);
 /** Snow ducks: the one-cell fillers of the Christmas environment while that option is chosen. */
-const isDuck = (tile?: { white: boolean; w: number; h: number }) => !!tile && tile.white && tile.w + tile.h === 2 && ducksOn() && skin() === 'christmas';
+const isDuck = (tile?: { id: number; white: boolean; w: number; h: number }) => !!tile && tile.white && tile.w + tile.h === 2 && ducksOn() && skin() === 'christmas' && !isFortuneTile(tile);
+// New Year notes: the note a cracked cookie held, shown near the top of the screen.
+const fortunes = new FortuneNotes(play, inSeconds => { if (!document.hidden) sound.fortune('unroll', inSeconds); });
+fortuneWinter(() => skin() === 'christmas');
 // A filler still being lowered into its gap is not there yet: its cell stays bare until it seats. A snow
 // duck's gap is open ground: the cover is laid on its floor too (thicker, see `floor`), and the duck sits on it.
-snow.ground = { filled: (column, row) => { const tile = board.tileAt(column, row); return !!tile && (!tile.white || !view || view.seated(tile.id)); }, floor: (column, row) => isDuck(board.tileAt(column, row)), height: () => board.height, joined: (x1, y1, x2, y2) => { const tile = board.tileAt(x1, y1); return !!tile && tile === board.tileAt(x2, y2); } };
+// A fortune cookie's gap is open ground like a duck's: snow lies on its floor and the cookie sits on it.
+snow.ground = { filled: (column, row) => { const tile = board.tileAt(column, row); return !!tile && (!tile.white || !view || view.seated(tile.id)); }, floor: (column, row) => { const tile = board.tileAt(column, row); return isDuck(tile) || isFortuneTile(tile); }, height: () => board.height, joined: (x1, y1, x2, y2) => { const tile = board.tileAt(x1, y1); return !!tile && tile === board.tileAt(x2, y2); } };
 // Halloween's lantern light: a warm glow breathing in from the screen's edges over the night ground.
 const lantern = document.createElement('div'); lantern.id = 'lantern'; lantern.setAttribute('aria-hidden', 'true');
 weather.after(lantern);
@@ -164,7 +170,7 @@ if (admin) {
   setInterval(() => { audio.innerHTML = soundscape.status; }, 500);
 }
 let board = new Pavement(), started = new Date();
-const sound = new PlaySound({ pause: pausePopURL, resume: resumePopURL }, [stone01URL, stone02URL, stone03URL, stone04URL, stone05URL]);
+const sound = new PlaySound({ pause: pausePopURL, resume: resumePopURL }, [stone01URL, stone02URL, stone03URL, stone04URL, stone05URL], { crack: cookieCrackURL, unroll: noteUnrollURL });
 // The iOS app plays the effects itself in the X environment, so they mix with another app's music (native.ts).
 const appEffects = nativeEffects({ pause: pausePopURL, resume: resumePopURL, hit0: stone01URL, hit1: stone02URL, hit2: stone03URL, hit3: stone04URL, hit4: stone05URL });
 // Loudness of each recording (integrated LUFS) so every environment plays at the same level. Morning and
@@ -254,11 +260,11 @@ function createScene() {
   try {
     if (noWebGL !== null) throw new Error('WebGL turned off with ?nowebgl');
     view = new PlayScene(canvas, board, drop, rain, snow); view.aim(x, rotation); view.setSkin(skin());
-    view.instant = isDuck; view.above = isDuck;
+    view.instant = isDuck; view.above = tile => isDuck(tile) || isFortuneTile(tile);
     measureRestTop(); watchRestTop();
     view.onFillSeat = () => { if (!paused && !document.hidden) sound.place(true); };
     // The witch paver brings the glitch as it is wedged into its single gap.
-    view.onFillSeated = tile => { snow.rustle([tile], 0.5); if (skin() === 'halloween' && tile.white && tile.w + tile.h === 2 && pickPaver('single', tile.id)?.id === 'witch') glitches.witch(); };
+    view.onFillSeated = tile => { snow.rustle([tile], 0.5); if (skin() === 'halloween' && tile.white && tile.w + tile.h === 2 && !isFortuneTile(tile) && pickPaver('single', tile.id)?.id === 'witch') glitches.witch(); };
     if (import.meta.env.DEV && board.tiles.length) view.add(board.tiles.filter(tile => tile.y >= board.height - 24), false);
   }
   catch (error) {
@@ -326,8 +332,7 @@ function drop(auto = false) {
     // (With the heap switched off there is nothing to wait for, and the tongs come at once.)
     if (gaps.length) { const wait = tuning.duckHeap > 0 ? GAP_SNOW_SECONDS : 0.15; snow.gather(gaps, wait); tongs.add(gaps, wait + 0.15); }
     view.add(added, true, onboarding.placed(added)); snow.rustle(added.filter(tile => !tile.white));
-    // The greeting comes with a block, once the snow has settled in, and never across the dog's path.
-    if (soundscape.environment === 'christmas' && snow.depth >= 1 && !snow.walking && onboarding.finished && greeting.due) greeting.show(greetingNow()); sound.place(); allowAmbience();
+    sound.place(); allowAmbience();
     // A fresh piece always enters at the current camera's upper center.
     x = SPAWN_X; rotation = SPAWN_ROTATION; view.spawn();
     if (board.atLimit) pause();
@@ -363,7 +368,7 @@ canvas.addEventListener('pointerup', event => {
   if (blocked()) return;
   const dx = event.clientX - g.x, dy = event.clientY - g.y;
   // During the tutorial a gesture does nothing until its step has opened it (see Onboarding.allows).
-  if (!g.moved && Math.hypot(dx, dy) < 12) { if (!unwrapAt(event.clientX, event.clientY) && onboarding.allows('rotate')) aim(x, ((rotation + 1) % 4) as Rotation); }
+  if (!g.moved && Math.hypot(dx, dy) < 12) { if (!crackAt(event.clientX, event.clientY) && !unwrapAt(event.clientX, event.clientY) && onboarding.allows('rotate')) aim(x, ((rotation + 1) % 4) as Rotation); }
   else if (g.lowered && isDownSwipe(dx, dy) && view.canRelease && onboarding.allows('place')) drop();
 });
 /** A tap on a wrapped gift block opens it instead of turning the block in play. */
@@ -376,6 +381,23 @@ function unwrapAt(clientX: number, clientY: number) {
   openGift(tile.id); view.redress(); view.pop(tile.id); sound.place(true);
   const centre = view.screenPoint(tile.x + 0.5, tile.y + 0.5), frame = play.getBoundingClientRect();
   tearOpen(play, bounds.left - frame.left + centre.x, bounds.top - frame.top + centre.y, view.cellPixels, lying);
+  return true;
+}
+/**
+ * A tap on a fortune cookie cracks it instead of turning the block in play: crumbs, the crack, and the
+ * note inside flying up to unroll. A cookie already open shows its note again.
+ */
+function crackAt(clientX: number, clientY: number) {
+  const bounds = canvas.getBoundingClientRect(), point = view.boardPoint(clientX - bounds.left, clientY - bounds.top);
+  const tile = board.tileAt(Math.floor(point.x), Math.floor(point.y));
+  if (!tile || !isFortuneTile(tile) || !view.seated(tile.id)) return false;
+  const centre = view.screenPoint(tile.x + 0.5, tile.y + 0.5), frame = play.getBoundingClientRect();
+  const at = { x: bounds.left - frame.left + centre.x, y: bounds.top - frame.top + centre.y };
+  const known = fortuneNote(tile.id);
+  if (known) { fortunes.show(known, at); return true; }
+  const note = crackFortune(tile.id); view.redress(); view.pop(tile.id);
+  if (!document.hidden) sound.fortune('crack');
+  crumble(play, at.x, at.y, view.cellPixels); fortunes.show(note, at);
   return true;
 }
 function cancelGesture() { if (gesture) { gesture = undefined; view?.endDrag(); } }
@@ -403,7 +425,7 @@ function updatePauseUI() {
   pauseIcon.setPaused(paused);
 }
 function pause() {
-  onboarding.interrupt(); cancelGesture(); greeting.cancel(); playTimer.pause(); view?.pause(true); sound.pause();
+  onboarding.interrupt(); cancelGesture(); fortunes.cancel(); playTimer.pause(); view?.pause(true); sound.pause();
   if (paused) return;
   paused = true;
   document.querySelector('#path-length')!.textContent = formatMeters(board.filled);
@@ -441,7 +463,7 @@ function showEvent(environment: Environment, on: boolean) {
 /** A saved image of the winter environment carries its snow (export.ts); elsewhere there is none to carry. */
 function receiptSnow() {
   if (skin() !== 'christmas') return undefined;
-  return { sprites: snowSpriteURLs(), duck: (tile: { white: boolean; w: number; h: number }) => isDuck(tile), floor: tuning.duckFloor / 100, cover: Math.min(1, tuning.snowCover * 1.3) };
+  return { sprites: snowSpriteURLs(), duck: (tile: { id: number; white: boolean; w: number; h: number }) => isDuck(tile) || isFortuneTile(tile), floor: tuning.duckFloor / 100, cover: Math.min(1, tuning.snowCover * 1.3) };
 }
 /** The sound of a duck in a Santa hat being pressed out: the short bright squeak (crunch.ts, draft 2). */
 const SANTA_SOUND = 2;
@@ -477,7 +499,7 @@ function chooseEnvironment(environment: Environment, santa = false) {
   // Choosing an environment the preview page had hidden puts it back in the picker.
   hiddenEvents.delete(environment);
   soundscape.select(environment); rain.set(environment === 'rain'); snow.set(environment === 'christmas');
-  if (environment !== 'christmas') { greeting.cancel(); tongs.finishAll(); } else warmDucks();
+  if (environment !== 'christmas') tongs.finishAll(); else warmDucks();
   applyFillRule();
   // X lets the game's sound mix with music from another app instead of stopping it. In the iOS app the
   // page then holds no audio: the effects go to the app's own player, and the rain lets go once faded.
@@ -532,6 +554,16 @@ onTuning(({ giftChance }) => {
   giftsShown = giftsOn(); giftShare = giftChance; view?.redress();
   if (giftsShown) void prepareGifts().then(() => view?.redress());
 });
+// New Year notes: the cookies are drawn once the event is open (always, in admin and preview builds); the
+// planner's share of them applies at once.
+let fortuneShare = '';
+onTuning(({ fortuneChance, fortuneChanceChristmas }) => {
+  const share = `${fortuneChance}/${fortuneChanceChristmas}`;
+  if (share === fortuneShare) return;
+  const first = !fortuneShare; fortuneShare = share;
+  if (fortuneChance + fortuneChanceChristmas > 0 && fortunesOpen()) void prepareFortunes().then(() => { view?.redress(); snow.touch(); });
+  if (!first) { view?.redress(); snow.touch(); }
+});
 // A picture swapped into a slot (preview page) shows at once, on the board and the counters.
 onTileOverrides(() => { view?.redress(); showStatIcons(); });
 // "Try it now" from the panel. A visitor needs the event's sky, so it switches to Halloween first.
@@ -541,7 +573,12 @@ onCue(value => {
   nightSky.visit(value);
 });
 // Admin builds: G glitches on demand, to try timings against the music.
-if (admin) document.addEventListener('keydown', event => { if (event.code === 'KeyG' && !(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) glitches.now(); });
+// F shows a New Year note, as if a cookie had just been cracked.
+if (admin) document.addEventListener('keydown', event => {
+  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+  if (event.code === 'KeyG') glitches.now();
+  else if (event.code === 'KeyF') fortunes.show(anyFortune());
+});
 function closeReceipt() {
   generationAbort?.abort(); generationAbort = undefined;
   disposePreview?.(); disposePreview = undefined;
@@ -551,7 +588,7 @@ function closeReceipt() {
   document.querySelector('#receipt-image')!.replaceChildren();
 }
 function resetSession() {
-  gesture = undefined; view?.dispose(); sound.reset(); rain.clearMarks(); snow.newSession(); resetGifts(); tongs.reset(); soundscape.newSession();
+  gesture = undefined; view?.dispose(); sound.reset(); rain.clearMarks(); snow.newSession(); resetGifts(); resetFortunes(); fortunes.cancel(); tongs.reset(); soundscape.newSession();
   board = new Pavement(); applyFillRule(); started = new Date(); x = SPAWN_X; rotation = SPAWN_ROTATION; playTimer.reset();
   limitNote.hidden = true; pauseButton.disabled = false;
   createScene(); onboarding.apply(); view?.pause(paused); autoPlay.restart();
@@ -733,7 +770,7 @@ if (preview) void import('./preview-bridge').then(({ installPreview }) => instal
   cue: name => {
     if (name === 'glitch') glitches.now();
     else if (name === 'bats') cue('bats');
-    else if (name === 'greeting') { if (soundscape.environment !== 'christmas') chooseEnvironment('christmas'); greeting.show([...GREETINGS]); }
+    else if (name === 'fortune') fortunes.show(anyFortune());
     else { if (soundscape.environment !== 'christmas') chooseEnvironment('christmas'); snow.visit(); }
   },
 }));
