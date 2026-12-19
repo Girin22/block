@@ -35,6 +35,10 @@
         </provider>
     </application>
 
+    <!-- The portrait lock above makes Play assume the device must have a portrait screen, which shuts out
+         desktops, Play Games on PC and XR. The game runs on them all the same, so it is not required. -->
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />

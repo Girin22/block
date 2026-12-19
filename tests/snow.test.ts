@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { WIDTH } from '../packages/play-core';
-import { CHRISTMAS, eventOpen, greetingPhrases, santaDay, winterOf } from '../apps/play/src/events';
+import { CHRISTMAS, eventOpen, santaDay, winterOf } from '../apps/play/src/events';
 import { SANTA_SHARE, santaShare } from '../apps/play/src/duck';
 import { coverDepth, GAIT, planWalk } from '../apps/play/src/snow';
-import { setLine } from '../apps/play/src/greeting';
 
 function random(seed: number) {
   return () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 0x100000000; };
@@ -19,39 +18,6 @@ describe('winter event', () => {
     expect(eventOpen(CHRISTMAS, new Date(2027, 1, 28, 23, 59))).toBe(true);
     expect(eventOpen(CHRISTMAS, new Date(2028, 1, 29))).toBe(true);
     expect(eventOpen(CHRISTMAS, new Date(2027, 2, 1))).toBe(false);
-  });
-});
-
-describe('winter greeting', () => {
-  const on = (month: number, day: number, year = 2026) => greetingPhrases(new Date(year, month - 1, day, 12));
-  it('wishes a merry Christmas up to the 25th, both to the end of the year, a happy new year for a week', () => {
-    expect(on(11, 30)).toEqual([]);
-    expect(on(12, 1)).toEqual(['Merry Christmas']);
-    expect(on(12, 25)).toEqual(['Merry Christmas']);
-    expect(on(12, 26)).toEqual(['Merry Christmas', 'Happy New Year']);
-    expect(on(12, 31)).toEqual(['Merry Christmas', 'Happy New Year']);
-    expect(on(1, 1, 2027)).toEqual(['Happy New Year']);
-    expect(on(1, 7, 2027)).toEqual(['Happy New Year']);
-    expect(on(1, 8, 2027)).toEqual([]);
-    expect(on(2, 14, 2027)).toEqual([]);
-  });
-});
-
-describe('winter greeting lettering', () => {
-  // Stand-in widths: a narrow i, a wide M, everything else the same, and a quarter-em space.
-  const advance = (text: string) => [...text].reduce((sum, letter) => sum + (letter === 'i' ? 0.25 : letter === 'M' ? 0.9 : letter === ' ' ? 0.25 : 0.55), 0);
-  it('leaves the same gap between letters whatever their widths, and a wider one between words', () => {
-    for (const phrase of ['Merry Christmas', 'Happy New Year']) {
-      const { glyphs, length } = setLine(phrase, advance);
-      expect(glyphs.map(glyph => glyph.letter).join('')).toBe(phrase.replace(/ /g, ''));
-      const gaps = glyphs.slice(1).map((glyph, i) => (glyph.centre - glyph.width / 2) - (glyphs[i].centre + glyphs[i].width / 2));
-      const inWord = gaps.filter(gap => gap < 0.3), betweenWords = gaps.filter(gap => gap >= 0.3);
-      expect(betweenWords.length).toBe(phrase.split(' ').length - 1);
-      for (const gap of inWord) expect(gap).toBeCloseTo(inWord[0], 6);
-      for (const gap of betweenWords) { expect(gap).toBeCloseTo(betweenWords[0], 6); expect(gap).toBeGreaterThan(inWord[0] * 3); }
-      expect(length).toBeCloseTo(glyphs[glyphs.length - 1].centre + glyphs[glyphs.length - 1].width / 2, 6);
-      expect(glyphs[0].centre - glyphs[0].width / 2).toBeCloseTo(0, 6);
-    }
   });
 });
 

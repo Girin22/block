@@ -9,7 +9,7 @@ import { restoreSavedTuning, saveTuning, setTuning, tuning, TUNING_DEFAULTS, TUN
  * outside through `window.bodobodoPreview`. Nothing here ships in the app or the public web build.
  * Edits are kept on that browser only, like the admin panel's.
  */
-export type PreviewCue = 'glitch' | 'bats' | 'dog' | 'greeting';
+export type PreviewCue = 'glitch' | 'bats' | 'dog' | 'fortune';
 export interface PreviewHost {
   environments: readonly { id: Environment; label: string; event?: boolean }[];
   eventShown(environment: Environment): boolean;

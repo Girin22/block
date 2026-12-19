@@ -14,6 +14,14 @@ export const BUTTON_GAIN = 1;
 /** How loud the snow duck's crunch is beside the stone hits. */
 export const CRUNCH_GAIN = 0.32;
 export type ButtonSound = 'pause' | 'resume';
+/**
+ * The New Year note's two recordings: the fortune cookie cracking and its note unrolling. Both are cut
+ * from Pixabay recordings (freesound_community's "Crisp crunch", its first crunch, and "Paper rustle" at
+ * 1.6x speed with the pitch kept; Pixabay Content License), chosen from drafts on 2026-12-19.
+ */
+export type FortuneSound = 'crack' | 'unroll';
+/** How loud those two are beside the stone hits (the paper's file is already the quieter one). */
+export const FORTUNE_GAIN = 0.45;
 /** The studio intro's pavers land a little under the game's own (about -3 dB), as a prelude. */
 export const INTRO_GAIN = 0.7;
 /** Seconds a hit set ahead sounds before the drawn contact: the eye reads a landing a touch early. */
@@ -51,8 +59,9 @@ export class PlaySound {
   private decodedHits: AudioBuffer[] = [];
   private lastHit = -1;
   private crunches = new Map<number, AudioBuffer>();
+  private fortuneBuffers?: Record<FortuneSound, Promise<AudioBuffer | undefined>>;
 
-  constructor(private buttonURLs?: Record<ButtonSound, string>, private hitURLs: string[] = []) {}
+  constructor(private buttonURLs?: Record<ButtonSound, string>, private hitURLs: string[] = [], private fortuneURLs?: Record<FortuneSound, string>) {}
 
   /** Whether effects can sound right now, without waiting for a tap. */
   get running() { return !!this.native || this.context?.state === 'running'; }
@@ -91,6 +100,10 @@ export class PlaySound {
       if (this.buttonURLs && !this.buttonBuffers) {
         const context = this.context, load = (url: string) => fetch(url).then(response => response.arrayBuffer()).then(data => context.decodeAudioData(data)).catch(() => undefined);
         this.buttonBuffers = { pause: load(this.buttonURLs.pause), resume: load(this.buttonURLs.resume) };
+      }
+      if (this.fortuneURLs && !this.fortuneBuffers) {
+        const context = this.context, load = (url: string) => fetch(url).then(response => response.arrayBuffer()).then(data => context.decodeAudioData(data)).catch(() => undefined);
+        this.fortuneBuffers = { crack: load(this.fortuneURLs.crack), unroll: load(this.fortuneURLs.unroll) };
       }
     } catch { /* Silent play remains available. */ }
   }
@@ -140,6 +153,26 @@ export class PlaySound {
     source.connect(gain).connect(this.output);
     source.onended = () => { source.disconnect(); gain.disconnect(); };
     source.start();
+  }
+  /**
+   * The fortune cookie's crack or its note unrolling, `inSeconds` from now. Where the app plays the
+   * effects itself (iOS, X environment) the stone stands in for the crack and the paper is silent.
+   */
+  fortune(sound: FortuneSound, inSeconds = 0) {
+    if (this.native) { if (sound === 'crack') this.place(true); return; }
+    this.unlock(); const context = this.context, output = this.output;
+    if (!context || !output || !this.fortuneBuffers) return;
+    const at = context.currentTime + inSeconds;
+    void this.fortuneBuffers[sound].then(buffer => {
+      if (!buffer || context !== this.context) return;
+      const source = context.createBufferSource(), gain = context.createGain();
+      source.buffer = buffer; gain.gain.value = FORTUNE_GAIN;
+      // Only the crack varies a little from cookie to cookie.
+      if (sound === 'crack') source.playbackRate.value = 0.95 + Math.random() * 0.1;
+      source.connect(gain).connect(output);
+      source.onended = () => { source.disconnect(); gain.disconnect(); };
+      source.start(Math.max(at, context.currentTime));
+    });
   }
   /** The pause button's press. Bypasses the limiter so it plays at exactly BUTTON_GAIN. */
   button(sound: ButtonSound) {

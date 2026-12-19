@@ -1,5 +1,6 @@
 import { WIDTH, type Pavement, type Tile } from '../../../packages/play-core';
 import { encodePNG } from './png';
+import { fortuneArt } from './fortune';
 import { hasTileOverrides, TILE_BLEED, tileArtwork, tileImages, type Artwork, type TileSkin } from './tile-assets';
 import { lyingCanvas } from './lying';
 import { eachSnowPatch, WARP } from './snow';
@@ -47,7 +48,8 @@ function inline({ url, turn }: Artwork) {
  * tile wearing the same one as on screen (see tileArtwork). The everyday look needs no preparation.
  */
 export async function receiptArt(tiles: readonly Tile[], skin: TileSkin): Promise<ReceiptArt> {
-  if (skin === 'everyday' && !hasTileOverrides(skin)) return EVERYDAY;
+  // A fortune cookie (January) is a picture of its own, so a board with one takes the same path as an event's.
+  if (skin === 'everyday' && !hasTileOverrides(skin) && !tiles.some(tile => tile.white && tile.w + tile.h === 2 && fortuneArt(tile))) return EVERYDAY;
   const keyOf = (tile: Tile) => { const art = tileArtwork(tile, skin); return { art, key: `${tile.w}x${tile.h}:${art.turn ? 'turn:' : ''}${art.url}` }; };
   const ids = new Map<string, string>(), defs: Promise<string>[] = [];
   for (const tile of tiles) {
@@ -78,6 +80,8 @@ export interface ReceiptSnow {
   /** Whether a tile is a snow duck in its gap: its floor keeps only `floor` of the snow, and it is drawn over it. */
   duck(tile: Tile): boolean;
   floor: number;
+  /** Whether a tile's cell holds no snow at all (a fortune cookie's open gap); it is drawn over the snow like a duck. */
+  bare?(tile: Tile): boolean;
   /** How much of the pavers the snow hides, 0-1 (the screen's own measure). */
   cover: number;
 }
@@ -156,7 +160,7 @@ export class Receipt {
     from = Math.max(0, from); to = Math.min(this.rows, to);
     if (to <= from) return '';
     const base = 76 + this.patternHeight, clip: string[] = [], patches: string[] = [];
-    for (let y = from; y < to; y++) for (let x = 0; x < WIDTH; x++) if (cells.has(y * WIDTH + x)) clip.push(`<use xlink:href="#snow-cell" x="${round(40 + x * UNIT)}" y="${round(base - y * UNIT)}"/>`);
+    for (let y = from; y < to; y++) for (let x = 0; x < WIDTH; x++) if (cells.has(y * WIDTH + x) && !snow.bare?.(cells.get(y * WIDTH + x)!)) clip.push(`<use xlink:href="#snow-cell" x="${round(40 + x * UNIT)}" y="${round(base - y * UNIT)}"/>`);
     if (!clip.length) return '';
     const put = (lx: number, ly: number, size: number, sprite: number, strength: number) => {
       const width = size * UNIT, x = 40 + (lx - WARP * Math.sin(ly * Math.PI * 2)) * UNIT, y = base - (ly + WARP * Math.sin(lx * Math.PI * 2)) * UNIT;
@@ -166,7 +170,7 @@ export class Receipt {
     // screen shows on either side and below (its cells always gather snow).
     for (let y = from - 1; y <= to; y++) for (let x = -1; x <= WIDTH; x++) {
       const tile = x >= 0 && x < WIDTH && y >= 0 ? cells.get(y * WIDTH + x) : undefined;
-      if (x >= 0 && x < WIDTH && y >= 0 && !tile) continue;
+      if (x >= 0 && x < WIDTH && y >= 0 && (!tile || snow.bare?.(tile))) continue;
       eachSnowPatch(x, y, 1, 1, !!tile && snow.duck(tile), snow.floor, snow.cover, put);
     }
     return `<clipPath id="${id}">${clip.join('')}</clipPath><g clip-path="url(#${id})">${patches.join('')}</g>`;

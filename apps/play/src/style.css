@@ -244,18 +244,6 @@ button:focus-visible{outline:2px solid #a7c897;outline-offset:4px}
 #loop[aria-checked=true] .loop-track{background:#7BB794}
 #loop[aria-checked=true] .loop-knob{transform:translateX(22px);opacity:1}
 .render-failed #loop{display:none}
-/* Winter greeting (greeting.ts): cut-out letters in a shallow arc a little above the middle, each in a felt
-   colour with a cream edge (drawn behind it from data-letter, so the edge never eats into the letter).
-   Each comes down with a small swing and settles; let go, it falls away like a clump of snow. */
-#greeting{position:absolute;left:0;right:0;top:25%;top:max(25%,calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 92px));height:0;z-index:1;pointer-events:none}
-#greeting .letter{position:absolute;display:block;opacity:0;text-align:center;white-space:pre;font-weight:700;line-height:1;transform-origin:50% 0;filter:drop-shadow(-.06em .09em .06em #0009);animation:greeting-in 640ms cubic-bezier(.3,.9,.4,1) both}
-#greeting .letter::before{content:attr(data-letter);position:absolute;inset:0;z-index:-1;color:#fbf3e4;-webkit-text-stroke:.17em #fbf3e4}
-#greeting .letter.red{color:#c2534f}
-#greeting .letter.gold{color:#c98f2b}
-#greeting .letter.green{color:#3d6a53}
-#greeting.out .letter{animation:greeting-out 900ms cubic-bezier(.5,0,.9,.6) both;animation-delay:var(--out)!important}
-@keyframes greeting-in{0%{opacity:0;transform:translateY(-36px) rotate(calc(var(--turn) - 16deg)) scale(.9)}55%{opacity:1;transform:translateY(3px) rotate(calc(var(--turn) + 5deg))}78%{transform:translateY(-1px) rotate(calc(var(--turn) - 2deg))}100%{opacity:1;transform:rotate(var(--turn))}}
-@keyframes greeting-out{0%{opacity:1;transform:rotate(var(--turn))}100%{opacity:0;transform:translateY(48px) rotate(calc(var(--turn) + 18deg))}}
 /* Gift blocks (gift.ts): the paper torn off a gift, as scraps flying out from it. */
 .gift-burst{position:absolute;z-index:1;width:0;height:0;pointer-events:none}
 .gift-burst span{position:absolute;left:0;top:0;margin:-4px 0 0 -4px;border-radius:2px;background:#4c8467;box-shadow:-1px 2px 2px #0005;animation:gift-tear 700ms cubic-bezier(.15,.7,.3,1) both}
@@ -264,6 +252,19 @@ button:focus-visible{outline:2px solid #a7c897;outline-offset:4px}
 .gift-burst span.snow{margin:0;border-radius:50%;background:#fbfdff;box-shadow:none;animation:gift-snow 640ms cubic-bezier(.2,.7,.3,1) both}
 @keyframes gift-snow{0%{opacity:.95;transform:scale(.5)}60%{opacity:.8}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.15)}}
 @keyframes gift-tear{0%{opacity:1;transform:rotate(var(--from)) scale(.6)}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--spin)) scale(1)}}
+/* New Year notes (fortune.ts): crumbs from a cracked cookie, and the torn strip of paper it held. The note
+   sits below the block waiting to fall and never takes a touch. */
+.fortune-crumbs{position:absolute;z-index:1;width:0;height:0;pointer-events:none}
+.fortune-crumbs span{position:absolute;left:0;top:0;border-radius:40%;background:#d59a52;box-shadow:inset -1px -1px 0 #a8692c;animation:gift-tear 760ms cubic-bezier(.15,.7,.3,1) both}
+.fortune-note{position:absolute;z-index:2;left:50%;top:21%;top:max(21%,calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 84px));translate:-50% 0;width:min(88%,460px);pointer-events:none}
+.fortune-paper{filter:drop-shadow(-2px 4px 5px #0007)}
+.fortune-sheet{padding:15px 18px 13px;background:#fbfaf5 linear-gradient(176deg,#fffef9 0%,#f3f0e7 100%)}
+/* English in a note ('Why not?') is written in the handwritten face's own Latin letters, not Jost, so it is the same hand as the Hangul. */
+/* The note is set like the onboarding text: the same face, weight and size (smaller on phones), following the same two settings. The face has a single weight, so a hairline stroke in the ink's colour makes it a little heavier. */
+.fortune-note{--note-size:calc(clamp(16px,2vh,24px) * var(--onboarding-scale,1.5));--note-size:calc(clamp(16px,2dvh,24px) * var(--onboarding-scale,1.5))}
+@media(max-width:599px){.fortune-note{--note-size:calc(clamp(16px,2vh,24px) * var(--onboarding-scale,1.5) * var(--onboarding-phone,.8));--note-size:calc(clamp(16px,2dvh,24px) * var(--onboarding-scale,1.5) * var(--onboarding-phone,.8))}}
+.fortune-sheet p{margin:0;color:#2f2a27;font-family:'GangBuJang',sans-serif;font-weight:400;font-size:var(--note-size);-webkit-text-stroke:.022em currentColor;line-height:1.35;text-align:center;white-space:nowrap}
+.fortune-roll{position:absolute;left:50%;top:-3px;bottom:-3px;width:13px;margin-left:-6.5px;border-radius:7px;background:linear-gradient(90deg,#cbc3b1,#fffdf6 45%,#e9e3d5 70%,#b9b09c);box-shadow:-1px 3px 4px #0006;opacity:0}
 /* Over a snow cover the pause screen's white writing would be lost, so winter dims the board under it. */
 #pause-actions{transition:background-color 320ms ease}
 .christmas.is-paused #pause-actions{background-color:#12161cb3}

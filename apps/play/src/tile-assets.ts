@@ -10,6 +10,7 @@ import christmasSingle from '../../../assets/images/christmas/white-single.png?u
 import { leadPaver, pickPaver } from './halloween';
 import { duckArt } from './duck';
 import { giftPicture } from './gift';
+import { fortuneArt } from './fortune';
 
 // The artwork includes the interlocking edge beyond its logical grid footprint.
 export const TILE_BLEED = 0.18;
@@ -54,6 +55,9 @@ export const hasTileOverrides = (skin: TileSkin) => Object.keys(overrides[skin])
 export interface Artwork { url: string; turn: boolean; }
 export function tileArtwork(tile: { id: number; white: boolean; w: number; h: number }, skin: TileSkin): Artwork {
   const slot = slotOf(tile), flat = tile.w === 2;
+  // New Year: a fortune cookie lies in some one-cell gaps, in every environment (fortune.ts).
+  const cookie = slot === 'single' ? fortuneArt(tile) : undefined;
+  if (cookie) return { url: cookie, turn: false };
   // Christmas snow ducks: a one-cell filler is a duck made of snow, or still an open gap (duck.ts).
   const duck = skin === 'christmas' && slot === 'single' && tile.white ? duckArt(tile.id) : undefined;
   if (duck) return { url: duck, turn: false };

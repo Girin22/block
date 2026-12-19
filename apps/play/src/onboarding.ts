@@ -262,8 +262,8 @@ export class Onboarding {
     this.hint.innerHTML = '<span class="chevron left"></span><span class="chevron right"></span><span class="chevron down"></span><span class="ring"></span><span class="ring late"></span><span class="wake"></span><span class="finger"></span>';
     parent.append(this.hint);
     onTuning(({ onboardingSize, onboardingPhoneScale, gestureHint }) => {
-      this.root.style.setProperty('--onboarding-scale', String(onboardingSize));
-      this.root.style.setProperty('--onboarding-phone', String(onboardingPhoneScale));
+      document.documentElement.style.setProperty('--onboarding-scale', String(onboardingSize));
+      document.documentElement.style.setProperty('--onboarding-phone', String(onboardingPhoneScale));
       if (!gestureHint) this.hideHint(); else if (this.hintStep && !this.hint.classList.contains('show')) this.showHint();
     });
     // A finger on the screen hides the hint; if the step is still not done, it comes back a little later.
