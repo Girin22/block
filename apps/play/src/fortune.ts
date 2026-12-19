@@ -6,7 +6,7 @@ import { tuning } from './tuning';
 
 /**
  * New Year notes (1-31 January, every environment): a share of the one-cell fillers (tuning.fortuneChance,
- * 5% by default; tuning.fortuneChanceChristmas, 2%, in the winter environment) are not pavers but a fortune cookie lying in the open gap. A tap cracks it open, and the
+ * 15% by default; tuning.fortuneChanceChristmas, 5%, in the winter environment) are not pavers but a fortune cookie lying in the open gap. A tap cracks it open, and the
  * rolled note inside flies up and unrolls near the top of the screen with one of ten wishes on it.
  *
  * The cookie is the picture its filler wears (see tileArtwork), whole or broken, so the saved image shows
