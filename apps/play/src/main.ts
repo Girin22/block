@@ -172,7 +172,7 @@ if (admin) {
 let board = new Pavement(), started = new Date();
 const sound = new PlaySound({ pause: pausePopURL, resume: resumePopURL }, [stone01URL, stone02URL, stone03URL, stone04URL, stone05URL], { crack: cookieCrackURL, unroll: noteUnrollURL });
 // The iOS app plays the effects itself in the X environment, so they mix with another app's music (native.ts).
-const appEffects = nativeEffects({ pause: pausePopURL, resume: resumePopURL, hit0: stone01URL, hit1: stone02URL, hit2: stone03URL, hit3: stone04URL, hit4: stone05URL });
+const appEffects = nativeEffects({ pause: pausePopURL, resume: resumePopURL, hit0: stone01URL, hit1: stone02URL, hit2: stone03URL, hit3: stone04URL, hit4: stone05URL, crack: cookieCrackURL, unroll: noteUnrollURL });
 // Loudness of each recording (integrated LUFS) so every environment plays at the same level. Morning and
 // night were dropped from the app on 2026-10-01; their recordings stay in assets/audio, out of the build.
 const soundscape = new Soundscape({

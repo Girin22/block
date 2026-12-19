@@ -35,7 +35,7 @@ class BridgeViewController: CAPBridgeViewController {
  * How the game's sound shares the phone with other apps (2026-10-27).
  * With the environment off (X) the page plays no audio of its own: WebKit took the session over from
  * any category set here, and its mixing 'ambient' mode went silent for good once YouTube Music had
- * played. Instead this plugin plays the block and pause sounds itself, on a playback session that mixes
+ * played. Instead this plugin plays the effects (blocks, pause, the fortune cookie and its note) itself, on a playback session that mixes
  * with other music and is made active again whenever the app returns or an interruption ends. Other
  * environments leave the session to WebKit, which takes over from other music as before.
  */
@@ -53,7 +53,11 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     private let engine = AVAudioEngine()
     private var mix = false
     private var buffers: [String: AVAudioPCMBuffer] = [:]
-    /** A few voices per channel count (the pops are mono, the stones stereo), each with its own speed. */
+    /**
+     * A few voices per channel count (the pops and the fortune cookie's two sounds are mono, the stones
+     * stereo), each with its own speed. Sounds of one channel count share voices, so they must share a
+     * sample rate too (48 kHz).
+     */
     private var voices: [AVAudioChannelCount: [(player: AVAudioPlayerNode, speed: AVAudioUnitVarispeed)]] = [:]
     private var turn = 0
 
