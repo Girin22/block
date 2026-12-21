@@ -7,7 +7,8 @@ import { tuning } from './tuning';
 /**
  * New Year notes (1-31 January, every environment): a share of the one-cell fillers (tuning.fortuneChance,
  * 10% by default, the same in every environment) are not pavers but a fortune cookie lying in the open gap. A tap cracks it open, and the
- * rolled note inside flies up and unrolls near the top of the screen with one of ten wishes on it.
+ * note folded inside flies up and opens near the top of the screen with one of ten wishes on it, and the
+ * game stands still until the player touches the screen again.
  *
  * The cookie is the picture its filler wears (see tileArtwork), whole or broken, so the saved image shows
  * each cookie as it is on screen. Which fillers are cookies is fixed by the tile's id.
@@ -89,61 +90,86 @@ export function crumble(parent: HTMLElement, x: number, y: number, cell: number)
   window.setTimeout(() => burst.remove(), 900);
 }
 
-/** Milliseconds: the rolled note flying up out of the cookie, then unrolling into place. */
-const FLY_MS = 460, UNROLL_MS = 620, LEAVE_MS = 520;
+/** Milliseconds: the folded note flying up out of the cookie and opening into place, and how soon a touch may put it away. */
+const FLY_MS = 460, UNROLL_MS = 620, GUARD_MS = 350;
+/** Put away, the note goes back the way it came, this much faster than it came. */
+const RETURN_RATE = 1.35;
+/** What the game does around a note: it stands still while one is read. */
+export interface FortuneHost {
+  /** The paper starts to open, in seconds from now (for its sound). */
+  unrolling?(inSeconds: number): void;
+  /** A note is up: the game holds. */
+  opened(): void;
+  /** The note is put away: the game goes on. */
+  closed(): void;
+}
 /**
- * The note itself: a strip of torn paper near the top of the screen (below the block waiting to fall),
- * the wish written on it by hand. It comes out of the cookie rolled up, flies up and unrolls from the
- * middle outward, rests for tuning.fortuneHold seconds and lifts away. It never takes a touch: play
- * goes on under it. Only one is shown at a time.
+ * The note itself: a strip of torn paper near the top of the screen, the wish written on it by hand. It
+ * comes out of the cookie as a small folded slip, flies up and opens from the middle outward in one
+ * piece (2026-12-21: before, a roll ran out to each end; the planner wanted it plainer). While it is up
+ * the game stands still behind a light veil and the note stays until the player touches the screen
+ * again, anywhere (before, it left by itself after six seconds with play going on under it). Then it
+ * goes back the way it came, as if played backwards: it folds to the slip and flies down into its
+ * cookie. Only one is shown at a time.
  */
 export class FortuneNotes {
-  private note?: HTMLElement;
-  private leaving = 0;
-  /** `unrolling` is told when the paper starts to unroll, in seconds from now (for its sound). */
-  constructor(private parent: HTMLElement, private unrolling?: (inSeconds: number) => void) {}
-  /** `from`: where the cookie is inside the parent, to come out of it; without it the note unrolls in place. */
+  private veil?: HTMLElement;
+  /** The coming animations of the note on show, to be run backwards when it is put away. */
+  private coming: Animation[] = [];
+  constructor(private parent: HTMLElement, private host: FortuneHost) {}
+  get reading() { return !!this.veil; }
+  /** `from`: where the cookie is inside the parent, to come out of it; without it the note opens in place. */
   show(text: string, from?: { x: number; y: number }) {
-    this.remove();
+    const held = this.reading;
+    this.veil?.remove(); this.coming = [];
+    // The veil takes the whole screen: it dims the game a little and takes the touch that puts the note away.
+    const veil = document.createElement('div'); veil.className = 'fortune-veil';
     const note = document.createElement('div'); note.className = 'fortune-note'; note.setAttribute('role', 'status');
-    // The paper's shadow follows its torn outline: the sheet is cut to it, the paper around it casts the shadow and unrolls.
-    note.innerHTML = '<div class="fortune-paper"><div class="fortune-sheet"><p></p></div></div><span class="fortune-roll"></span><span class="fortune-roll"></span>';
+    // The paper's shadow follows its torn outline: the sheet is cut to it, and the paper around it casts the shadow and opens.
+    note.innerHTML = '<div class="fortune-paper"><div class="fortune-sheet"><p></p></div></div>';
     const line = note.querySelector('p')!; line.textContent = text;
     note.querySelector<HTMLElement>('.fortune-sheet')!.style.clipPath = tornEdge();
-    this.parent.append(note); this.note = note;
+    veil.append(note); this.parent.append(veil); this.veil = veil;
     // The wish is one line: if it is too long for the strip at the onboarding's size, it is written smaller until it fits.
     if (line.scrollWidth > line.clientWidth) line.style.fontSize = `${parseFloat(getComputedStyle(line).fontSize) * line.clientWidth / line.scrollWidth * 0.98}px`;
-    const paper = note.querySelector<HTMLElement>('.fortune-paper')!, [left, right] = Array.from(note.querySelectorAll<HTMLElement>('.fortune-roll'));
+    const paper = note.querySelector<HTMLElement>('.fortune-paper')!;
     const box = note.getBoundingClientRect(), frame = this.parent.getBoundingClientRect(), half = box.width / 2;
     const dx = from ? from.x - (box.left - frame.left + half) : 0, dy = from ? from.y - (box.top - frame.top + box.height / 2) : 0;
-    const total = (from ? FLY_MS : 0) + UNROLL_MS, rolled = (from ? FLY_MS : 0) / total;
-    const ease = 'cubic-bezier(.3,.7,.3,1)';
-    this.unrolling?.((from ? FLY_MS : 0) / 1000);
-    if (from) note.animate([
+    const total = (from ? FLY_MS : 0) + UNROLL_MS, folded = (from ? FLY_MS : 0) / total;
+    const ease = 'cubic-bezier(.45,.05,.25,1)';
+    this.host.unrolling?.((from ? FLY_MS : 0) / 1000);
+    this.coming = [veil.animate([{ backgroundColor: 'transparent' }, {}, {}], { duration: total, easing: 'ease-out', fill: 'both' })];
+    if (from) this.coming.push(note.animate([
       { transform: `translate(${dx}px,${dy}px) scale(.3) rotate(-14deg)`, opacity: 0 },
       { transform: `translate(${dx * 0.8}px,${dy * 0.8}px) scale(.38) rotate(-10deg)`, opacity: 1, offset: 0.12 },
-      { transform: 'none', opacity: 1, offset: rolled },
+      { transform: 'none', opacity: 1, offset: folded },
       { transform: 'none', opacity: 1 },
-    ], { duration: total, easing: 'linear', fill: 'backwards' });
-    // Unrolling: the paper is uncovered from the middle while a roll runs out to each end and is used up there.
-    const shut = 'inset(-14px 50% -14px 50%)', open = 'inset(-14px -14px -14px -14px)';
-    paper.animate([{ clipPath: shut }, { clipPath: shut, offset: rolled, easing: ease }, { clipPath: open }], { duration: total, fill: 'backwards' });
-    for (const [roll, side] of [[left, -1], [right, 1]] as const) roll.animate([
-      { transform: 'translateX(0)', opacity: 1 },
-      { transform: 'translateX(0)', opacity: 1, offset: rolled, easing: ease },
-      { transform: `translateX(${side * (half - 4)}px) scaleX(.75)`, opacity: 1, offset: rolled + (1 - rolled) * 0.88 },
-      { transform: `translateX(${side * half}px) scaleX(.3)`, opacity: 0 },
-    ], { duration: total, fill: 'forwards' });
-    this.leaving = window.setTimeout(() => this.cancel(), total + tuning.fortuneHold * 1000);
+    ], { duration: total, easing: 'linear', fill: 'both' }));
+    // (Shown in place, with no cookie to go back to, the folded slip simply fades.)
+    else this.coming.push(note.animate([{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 1 }], { duration: total, fill: 'both' }));
+    // Opening: the slip is the middle of the strip, and the rest of the paper is uncovered outward from it;
+    // the writing comes up as the paper opens.
+    const shut = 'inset(-14px 43% -14px 43%)', open = 'inset(-14px -14px -14px -14px)';
+    this.coming.push(paper.animate([{ clipPath: shut }, { clipPath: shut, offset: folded, easing: ease }, { clipPath: open }], { duration: total, fill: 'both' }),
+      line.animate([{ opacity: 0 }, { opacity: 0, offset: folded + (1 - folded) * 0.2 }, { opacity: 1 }], { duration: total, easing: 'ease-out', fill: 'both' }));
+    // A touch anywhere puts the note away, once it has had a moment to be seen (not the tap that cracked the cookie).
+    const since = performance.now();
+    veil.addEventListener('pointerdown', event => { event.preventDefault(); event.stopPropagation(); if (performance.now() - since >= GUARD_MS && veil === this.veil) this.cancel(); });
+    if (!held) this.host.opened();
   }
-  /** Lifts the note away (a pause, a new session, its time up). */
+  /** Puts the note away (a touch, a pause, a new session): it goes back the way it came, and the game goes on. */
   cancel() {
-    const note = this.note; if (!note) return;
-    clearTimeout(this.leaving); this.note = undefined;
-    note.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-10px)' }], { duration: LEAVE_MS, easing: 'ease-in', fill: 'forwards' });
-    window.setTimeout(() => note.remove(), LEAVE_MS);
+    const veil = this.veil; if (!veil) return;
+    const coming = this.coming, total = (coming[0]?.effect?.getTiming().duration as number | undefined) ?? 0;
+    this.veil = undefined; this.coming = []; veil.style.pointerEvents = 'none';
+    let left = 0;
+    for (const animation of coming) {
+      left = Math.max(left, Number(animation.currentTime ?? total));
+      try { animation.playbackRate = -RETURN_RATE; animation.play(); } catch { /* Removed below all the same. */ }
+    }
+    window.setTimeout(() => veil.remove(), left / RETURN_RATE + 40);
+    this.host.closed();
   }
-  private remove() { clearTimeout(this.leaving); this.note?.remove(); this.note = undefined; }
 }
 
 /** A clip outline with torn top and bottom edges and slightly ragged ends, different for every note. */

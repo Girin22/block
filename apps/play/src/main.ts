@@ -136,8 +136,16 @@ weather.after(snowfall); const snow = new Snow(snowfall);
 const isGift = (tile?: { id: number; white: boolean; w: number; h: number }) => !!tile && tile.white && tile.w + tile.h === 2 && isGiftTile(tile.id) && skin() === 'christmas' && !isFortuneTile(tile);
 /** Snow ducks: the one-cell fillers of the Christmas environment while that option is chosen. */
 const isDuck = (tile?: { id: number; white: boolean; w: number; h: number }) => !!tile && tile.white && ducksOn() && skin() === 'christmas' && !isFortuneTile(tile);
-// New Year notes: the note a cracked cookie held, shown near the top of the screen.
-const fortunes = new FortuneNotes(play, inSeconds => { if (!document.hidden) sound.fortune('unroll', inSeconds); });
+// New Year notes: the note a cracked cookie held, shown near the top of the screen. The game stands still
+// while it is read: no block falls or is moved, and the loop and the tongs wait. It goes on when the
+// player touches the screen again. (The block in play is put away a moment after the cookie has cracked,
+// so the crack is seen through.)
+let readingHold = 0;
+const fortunes: FortuneNotes = new FortuneNotes(play, {
+  unrolling: inSeconds => { if (!document.hidden) sound.fortune('unroll', inSeconds); },
+  opened: () => { cancelGesture(); playTimer.pause(); clearTimeout(readingHold); readingHold = window.setTimeout(() => { if (fortunes.reading) view?.pause(true); }, 360); },
+  closed: () => { clearTimeout(readingHold); if (!paused) { view?.pause(false); playTimer.resume(); } },
+});
 // A filler still being lowered into its gap is not there yet: its cell stays bare until it seats. A snow
 // duck's gap is open ground: the cover is laid on its floor too (thicker, see `floor`), and the duck sits on it.
 // A fortune cookie's gap is open ground like a duck's: snow lies on its floor and the cookie sits on it.
@@ -310,7 +318,7 @@ onboarding.player = {
   aim: (column, nextRotation) => { if (view) aim(column, nextRotation); },
   drop: () => drop(true),
 };
-const blocked = () => paused || menu.open || !view || view.busy || document.hidden || onboarding.blocking;
+const blocked = () => paused || fortunes.reading || menu.open || !view || view.busy || document.hidden || onboarding.blocking;
 function aim(column: number, nextRotation = rotation) {
   const before = { x, rotation };
   if (!view.aim(column, nextRotation)) return;
@@ -471,7 +479,7 @@ const GAP_SNOW_SECONDS = 0.9;
 // Snow ducks: the tongs travel over the board and press a duck into each cell of a gap as it appears.
 const tongs = new DuckTongs(play, {
   place: (column, row) => { if (!view) return undefined; const bounds = canvas.getBoundingClientRect(), frame = play.getBoundingClientRect(), point = view.screenPoint(column, row); return { x: bounds.left - frame.left + point.x, y: bounds.top - frame.top + point.y, cell: view.cellPixels }; },
-  held: () => paused || menu.open,
+  held: () => paused || fortunes.reading || menu.open,
   made: tile => { view?.redress(); if (view?.seated(tile.id)) view.pop(tile.id); {
     // A duck in a Santa hat is a small event: the brighter squeak (draft 2) and a burst of sparkles with the snow.
     const santa = isSantaDuck(tile.cell);
@@ -623,7 +631,7 @@ try { chooseAuto(AUTO_PATTERNS.find(({ key }) => key === localStorage.getItem(AU
 // A hidden timer for the loop (loop-timer.ts): seven quick taps on the pause screen's two-cell block
 // picture show its slider under the switch, seven on the one-cell picture hide it again.
 const loopTimer = new LoopTimer(play, {
-  running: () => !!autoPlay.pattern && !paused && !menu.open && !document.hidden,
+  running: () => !!autoPlay.pattern && !paused && !fortunes.reading && !menu.open && !document.hidden,
   begin: () => { if (!autoPlay.pattern) chooseAuto(AUTO_PATTERNS[0].key); },
   // The time is up: the loop goes off and the game ends for the night. It is paused with every sound
   // stopped (the ambience too, which a pause screen otherwise keeps), and the Android app closes itself.
