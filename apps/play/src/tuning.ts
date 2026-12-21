@@ -97,11 +97,9 @@ export interface Tuning {
   duckTilt: number;
   /** New Year notes: share of one-cell fillers that are fortune cookies, in percent. */
   fortuneChance: number;
-  /** New Year notes: seconds a note stays up once it has unrolled. */
-  fortuneHold: number;
 }
 
-export const TUNING_DEFAULTS: Readonly<Tuning> = { rainSpeed: 1, rippleSize: 1, pauseGap: 1, fallSpeed: 1.1, fillSpeed: 1, typingSpeed: 14, inkSeconds: 0.6, pauseScale: 1, rhythmJitter: 1, stepFadeSeconds: 1.4, stepReadySeconds: 0.5, gestureHint: 1, onboardingSize: 1.5, onboardingPhoneScale: 0.8, introSweep: 1, introSweepSeconds: 6, stepSweepSeconds: 1.4, snowAmount: 90, snowSpeed: 1, snowWind: 0.25, snowSize: 1, snowAccumSeconds: 90, snowCover: 0.75, snowTracks: 1, snowTrackFrom: 18, snowTrackTo: 35, snowTrackDepth: 0.5, snowArea: 0, autoInterval: 0.9, giftWrap: 2, giftChance: 100, duckHeap: 0, duckHeapSpread: 50, duckFloor: 30, duckKind: 0, duckSound: 4, snowLights: 1, lightsColour: 0, lightsEffect: 3, lightsWire: 0, lightsPitch: 0.95, lightsSpan: 98, lightsZigzag: 0.18, lightsJitterY: 10, lightsJitterX: 0.025, duckTilt: 15, fortuneChance: 10, fortuneHold: 6 };
+export const TUNING_DEFAULTS: Readonly<Tuning> = { rainSpeed: 1, rippleSize: 1, pauseGap: 1, fallSpeed: 1.1, fillSpeed: 1, typingSpeed: 14, inkSeconds: 0.6, pauseScale: 1, rhythmJitter: 1, stepFadeSeconds: 1.4, stepReadySeconds: 0.5, gestureHint: 1, onboardingSize: 1.5, onboardingPhoneScale: 0.8, introSweep: 1, introSweepSeconds: 6, stepSweepSeconds: 1.4, snowAmount: 90, snowSpeed: 1, snowWind: 0.25, snowSize: 1, snowAccumSeconds: 90, snowCover: 0.75, snowTracks: 1, snowTrackFrom: 18, snowTrackTo: 35, snowTrackDepth: 0.5, snowArea: 0, autoInterval: 0.9, giftWrap: 2, giftChance: 100, duckHeap: 0, duckHeapSpread: 50, duckFloor: 30, duckKind: 0, duckSound: 4, snowLights: 1, lightsColour: 0, lightsEffect: 3, lightsWire: 0, lightsPitch: 0.95, lightsSpan: 98, lightsZigzag: 0.18, lightsJitterY: 10, lightsJitterX: 0.025, duckTilt: 15, fortuneChance: 10 };
 
 /** A `choices` field is a switch between labelled values instead of a gauge. */
 export type TuningGroup = 'weather' | 'snow' | 'lights' | 'tracks' | 'gift' | 'fortune' | 'screen' | 'block' | 'auto' | 'onboarding';
@@ -142,7 +140,6 @@ export const TUNING_FIELDS: readonly TuningField[] = [
   { key: 'duckSound', group: 'gift', label: '눈오리: 찍히는 소리 (시안)', min: 0, max: 4, step: 1, unit: '', hint: v => v ? '눈을 꾹 누르는 뽀드득 소리 시안 (자동 쌓기를 켜 두면 눈오리가 찍힐 때마다 들림)' : '다른 채움 블록과 같은 벽돌 소리', choices: [{ value: 0, label: '벽돌' }, { value: 1, label: '1 뽀드득' }, { value: 2, label: '2 뽀득' }, { value: 3, label: '3 꾹' }, { value: 4, label: '4 뽀득 낮게' }] },
   { key: 'duckTilt', group: 'gift', label: '눈오리: 기울기 범위', min: 0, max: 25, step: 1, unit: '도', hint: v => v <= 0 ? '모든 눈오리가 똑바로 놓임' : `눈오리마다 ±${Math.round(v)}도 안에서 제각각 기울어 놓임` },
   { key: 'fortuneChance', group: 'fortune', label: '포춘쿠키가 나올 확률', min: 0, max: 100, step: 1, unit: '%', hint: v => v >= 100 ? '1칸 채움이 모두 포춘쿠키로 나옴 (확인용)' : v <= 0 ? '포춘쿠키가 나오지 않음' : `1칸 채움 100개 중 약 ${Math.round(v)}개가 포춘쿠키 (1월 한 달, 모든 환경에서 같음)` },
-  { key: 'fortuneHold', group: 'fortune', label: '쪽지가 머무는 시간', min: 2, max: 20, step: 0.5, unit: '초', hint: v => `쪽지가 다 펼쳐진 뒤 ${v.toFixed(1)}초 머물다 사라짐` },
   { key: 'autoInterval', group: 'auto', label: '자동 쌓기 간격', min: 0.1, max: 3, step: 0.05, unit: '초', hint: v => `블록 하나가 놓이고 ${v.toFixed(2)}초 뒤에 다음 블록을 옮기기 시작함` },
   { key: 'pauseGap', group: 'screen', label: '일시정지 화면 상하 간격', min: 0.3, max: 2.5, step: 0.05, unit: '배', hint: v => `기본 간격(화면 높이의 3.8%, 14~34px)의 ${Math.round(v * 100)}%` },
   { key: 'fallSpeed', group: 'block', label: '블록 자연 낙하 속도', min: 0.2, max: 6, step: 0.05, unit: '칸/초', hint: v => `한 칸 내려가는 데 ${(1 / v).toFixed(2)}초` },
