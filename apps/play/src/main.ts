@@ -14,12 +14,13 @@ import { cue, onCue, onHalloween, PAVER_LIBRARY, pickPaver } from './halloween';
 import { NightSky } from './night-sky';
 import { Glitches } from './glitches';
 import { CHRISTMAS, eventOpen, HALLOWEEN, winterOf } from './events';
-import { DuckTongs, ducksOn, forceSanta, isSantaDuck, prepareDucks, warmDucks } from './duck';
+import { duckCell, DuckTongs, ducksOn, forceSanta, isSantaDuck, prepareDucks, warmDucks } from './duck';
 import { giftsOn, isGiftTile, isOpened, openGift, prepareGifts, resetGifts, tearOpen } from './gift';
-import { anyFortune, crackFortune, crumble, FortuneNotes, fortuneNote, fortunesOpen, fortuneWinter, isFortuneTile, prepareFortunes, resetFortunes, showFortunesAlways } from './fortune';
+import { anyFortune, crackFortune, crumble, FortuneNotes, fortuneNote, fortunesOpen, isFortuneTile, prepareFortunes, resetFortunes, showFortunesAlways } from './fortune';
 import { Rain } from './rain';
 import { Snow, snowSpriteURLs } from './snow';
 import { AutoPlay } from './auto-stack';
+import { LoopTimer, onSecretTaps } from './loop-timer';
 import { AUTO_PATTERNS, type AutoPattern } from '../../../packages/play-core/auto';
 import { RainAmbience } from './rain-sound';
 import pausePopURL from '../../../assets/sfx/pause-pop.wav?url';
@@ -43,7 +44,7 @@ import christmasLofiURL from '../../../assets/audio/크리스마스/christmas-lo
 import jazzChristmasURL from '../../../assets/audio/크리스마스/jazz-christmas.m4a?url';
 import { environmentIcons, santaIcon, type PickedEnvironment } from './environment-icons';
 import { onTuning, tuning } from './tuning';
-import { installNative, isNativeApp, mixWithOtherAudio, nativeEffects, platform, saveExport } from './native';
+import { exitApp, installNative, isNativeApp, mixWithOtherAudio, nativeEffects, platform, saveExport } from './native';
 import { Onboarding } from './onboarding';
 import { playStudioIntro } from './studio-intro';
 
@@ -134,10 +135,9 @@ weather.after(snowfall); const snow = new Snow(snowfall);
 // A fortune cookie (January) takes its gap before a gift or a snow duck would.
 const isGift = (tile?: { id: number; white: boolean; w: number; h: number }) => !!tile && tile.white && tile.w + tile.h === 2 && isGiftTile(tile.id) && skin() === 'christmas' && !isFortuneTile(tile);
 /** Snow ducks: the one-cell fillers of the Christmas environment while that option is chosen. */
-const isDuck = (tile?: { id: number; white: boolean; w: number; h: number }) => !!tile && tile.white && tile.w + tile.h === 2 && ducksOn() && skin() === 'christmas' && !isFortuneTile(tile);
+const isDuck = (tile?: { id: number; white: boolean; w: number; h: number }) => !!tile && tile.white && ducksOn() && skin() === 'christmas' && !isFortuneTile(tile);
 // New Year notes: the note a cracked cookie held, shown near the top of the screen.
 const fortunes = new FortuneNotes(play, inSeconds => { if (!document.hidden) sound.fortune('unroll', inSeconds); });
-fortuneWinter(() => skin() === 'christmas');
 // A filler still being lowered into its gap is not there yet: its cell stays bare until it seats. A snow
 // duck's gap is open ground: the cover is laid on its floor too (thicker, see `floor`), and the duck sits on it.
 // A fortune cookie's gap is open ground like a duck's: snow lies on its floor and the cookie sits on it.
@@ -328,7 +328,8 @@ function drop(auto = false) {
     const added = board.place(column, landing.y, orientation);
     // New gaps are told to the tongs before the scene dresses them, so they start as open gaps and not
     // as finished ducks. They first take their snow, quickly; the tongs come once it has settled.
-    const gaps = added.filter(isDuck);
+    // (A two-cell filler is two gaps, its left or lower cell first.)
+    const gaps = added.filter(isDuck).flatMap(tile => Array.from({ length: tile.w * tile.h }, (_, index) => ({ id: tile.id, cell: duckCell(tile.id, index), x: tile.x + (tile.w === 2 ? index : 0), y: tile.y + (tile.h === 2 ? index : 0) })));
     // (With the heap switched off there is nothing to wait for, and the tongs come at once.)
     if (gaps.length) { const wait = tuning.duckHeap > 0 ? GAP_SNOW_SECONDS : 0.15; snow.gather(gaps, wait); tongs.add(gaps, wait + 0.15); }
     view.add(added, true, onboarding.placed(added)); snow.rustle(added.filter(tile => !tile.white));
@@ -469,22 +470,19 @@ function receiptSnow() {
 const SANTA_SOUND = 2;
 /** Seconds for snow to gather on the floor of a new gap before the tongs set to work. */
 const GAP_SNOW_SECONDS = 0.9;
-// Snow ducks: the tongs travel over the board and press a duck into each one-cell gap as it appears.
+// Snow ducks: the tongs travel over the board and press a duck into each cell of a gap as it appears.
 const tongs = new DuckTongs(play, {
   place: (column, row) => { if (!view) return undefined; const bounds = canvas.getBoundingClientRect(), frame = play.getBoundingClientRect(), point = view.screenPoint(column, row); return { x: bounds.left - frame.left + point.x, y: bounds.top - frame.top + point.y, cell: view.cellPixels }; },
   held: () => paused || menu.open,
-  made: tile => { view?.redress(); view?.pop(tile.id); {
+  made: tile => { view?.redress(); if (view?.seated(tile.id)) view.pop(tile.id); {
     // A duck in a Santa hat is a small event: the brighter squeak (draft 2) and a burst of sparkles with the snow.
-    const santa = isSantaDuck(tile.id);
+    const santa = isSantaDuck(tile.cell);
     if (!paused && !document.hidden) { if (santa) sound.crunch(SANTA_SOUND); else if (tuning.duckSound) sound.crunch(tuning.duckSound); else sound.place(true); }
     snow.burst(tile.x, tile.y, 1, santa); snow.spend(tile.x, tile.y);
   } },
 });
-/** Spaces are filled with one-cell pieces only while the ducks are on show. */
-function applyFillRule() { board.singlesOnly = ducksOn() && skin() === 'christmas'; }
 let ducksShown = false, duckKind = tuning.duckKind, duckTilt = tuning.duckTilt;
 onTuning(() => {
-  applyFillRule();
   if (duckKind !== tuning.duckKind || duckTilt !== tuning.duckTilt) { duckKind = tuning.duckKind; duckTilt = tuning.duckTilt; view?.redress(); }
   if (ducksOn() === ducksShown) return;
   ducksShown = ducksOn();
@@ -500,7 +498,6 @@ function chooseEnvironment(environment: Environment, santa = false) {
   hiddenEvents.delete(environment);
   soundscape.select(environment); rain.set(environment === 'rain'); snow.set(environment === 'christmas');
   if (environment !== 'christmas') tongs.finishAll(); else warmDucks();
-  applyFillRule();
   // X lets the game's sound mix with music from another app instead of stopping it. In the iOS app the
   // page then holds no audio: the effects go to the app's own player, and the rain lets go once faded.
   const mix = environment === 'off';
@@ -557,11 +554,11 @@ onTuning(({ giftChance }) => {
 // New Year notes: the cookies are drawn once the event is open (always, in admin and preview builds); the
 // planner's share of them applies at once.
 let fortuneShare = '';
-onTuning(({ fortuneChance, fortuneChanceChristmas }) => {
-  const share = `${fortuneChance}/${fortuneChanceChristmas}`;
+onTuning(({ fortuneChance }) => {
+  const share = `${fortuneChance}`;
   if (share === fortuneShare) return;
   const first = !fortuneShare; fortuneShare = share;
-  if (fortuneChance + fortuneChanceChristmas > 0 && fortunesOpen()) void prepareFortunes().then(() => { view?.redress(); snow.touch(); });
+  if (fortuneChance > 0 && fortunesOpen()) void prepareFortunes().then(() => { view?.redress(); snow.touch(); });
   if (!first) { view?.redress(); snow.touch(); }
 });
 // A picture swapped into a slot (preview page) shows at once, on the board and the counters.
@@ -589,7 +586,7 @@ function closeReceipt() {
 }
 function resetSession() {
   gesture = undefined; view?.dispose(); sound.reset(); rain.clearMarks(); snow.newSession(); resetGifts(); resetFortunes(); fortunes.cancel(); tongs.reset(); soundscape.newSession();
-  board = new Pavement(); applyFillRule(); started = new Date(); x = SPAWN_X; rotation = SPAWN_ROTATION; playTimer.reset();
+  board = new Pavement(); started = new Date(); x = SPAWN_X; rotation = SPAWN_ROTATION; playTimer.reset();
   limitNote.hidden = true; pauseButton.disabled = false;
   createScene(); onboarding.apply(); view?.pause(paused); autoPlay.restart();
 }
@@ -627,6 +624,17 @@ loopButton.addEventListener('click', () => {
   chooseAuto(autoPlay.pattern ? undefined : AUTO_PATTERNS[0].key);
 });
 try { chooseAuto(AUTO_PATTERNS.find(({ key }) => key === localStorage.getItem(AUTO_KEY))?.key); } catch { /* Off, as on a first launch. */ }
+// A hidden timer for the loop (loop-timer.ts): seven quick taps on the pause screen's two-cell block
+// picture show its slider under the switch, seven on the one-cell picture hide it again.
+const loopTimer = new LoopTimer(play, {
+  running: () => !!autoPlay.pattern && !paused && !menu.open && !document.hidden,
+  begin: () => { if (!autoPlay.pattern) chooseAuto(AUTO_PATTERNS[0].key); },
+  // The time is up: the loop goes off and the game ends for the night. It is paused with every sound
+  // stopped (the ambience too, which a pause screen otherwise keeps), and the Android app closes itself.
+  expire: () => { chooseAuto(undefined); pause(); holdAmbience(); void exitApp(); },
+});
+onSecretTaps(document.querySelector<HTMLElement>('.stat-icon:not(.small)')!, () => { if (paused && !menu.open) loopTimer.reveal(true); });
+onSecretTaps(document.querySelector<HTMLElement>('.stat-icon.small')!, () => { if (paused && !menu.open) loopTimer.reveal(false); });
 restartButton.addEventListener('click', () => {
   if (!paused || menu.open || exporting) return;
   resetSession(); resume();

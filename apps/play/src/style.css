@@ -243,6 +243,18 @@ button:focus-visible{outline:2px solid #a7c897;outline-offset:4px}
 #loop[aria-checked=true] .loop-label{opacity:1}
 #loop[aria-checked=true] .loop-track{background:#7BB794}
 #loop[aria-checked=true] .loop-knob{transform:translateX(22px);opacity:1}
+/* The hidden loop timer (loop-timer.ts): a thin vertical slider under the loop switch. The knob is pulled
+   down to set a time and climbs back up as it runs out, the sand above it being what is left. The two
+   block pictures of the pause screen take the secret taps that show and hide it. */
+.is-paused .stat-icon{pointer-events:auto;touch-action:manipulation;-webkit-user-drag:none}
+#loop-timer{--left:0;--run:clamp(120px,30vh,240px);--run:clamp(120px,30dvh,240px);position:absolute;z-index:3;top:calc(74px + var(--safe-area-inset-top,env(safe-area-inset-top,0px)));left:calc(16px + var(--safe-area-inset-left,env(safe-area-inset-left,0px)));width:48px;height:calc(var(--run) + 28px);padding:8px 0 20px;display:flex;justify-content:center;color:#faf9f6;opacity:0;pointer-events:none;transition:opacity 220ms ease-out;touch-action:none;cursor:ns-resize}
+#loop-timer[hidden]{display:none}
+.is-paused #loop-timer{opacity:1;pointer-events:auto;transition:opacity 420ms ease-out 160ms}
+.loop-timer-track{position:relative;width:4px;height:var(--run);border-radius:2px;background:#faf9f61f}
+.loop-timer-sand{position:absolute;left:0;top:0;width:100%;height:calc(var(--left) * 100%);border-radius:2px;background:#7BB794}
+.loop-timer-knob{position:absolute;left:50%;top:calc(var(--left) * 100%);width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#faf9f6;opacity:.6;box-shadow:0 1px 4px #0006;transition:opacity 200ms}
+#loop-timer.set .loop-timer-knob{opacity:1}
+.loop-timer-text{position:absolute;left:38px;top:calc(8px + var(--left) * var(--run));transform:translateY(-50%);font-size:14px;line-height:1;white-space:nowrap;pointer-events:none}
 .render-failed #loop{display:none}
 /* Gift blocks (gift.ts): the paper torn off a gift, as scraps flying out from it. */
 .gift-burst{position:absolute;z-index:1;width:0;height:0;pointer-events:none}

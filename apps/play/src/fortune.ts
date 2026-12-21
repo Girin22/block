@@ -6,23 +6,18 @@ import { tuning } from './tuning';
 
 /**
  * New Year notes (1-31 January, every environment): a share of the one-cell fillers (tuning.fortuneChance,
- * 12% by default; tuning.fortuneChanceChristmas, 4%, in the winter environment) are not pavers but a fortune cookie lying in the open gap. A tap cracks it open, and the
+ * 10% by default, the same in every environment) are not pavers but a fortune cookie lying in the open gap. A tap cracks it open, and the
  * rolled note inside flies up and unrolls near the top of the screen with one of ten wishes on it.
  *
  * The cookie is the picture its filler wears (see tileArtwork), whole or broken, so the saved image shows
  * each cookie as it is on screen. Which fillers are cookies is fixed by the tile's id.
  */
 let always = false;
-/** Whether the winter environment is on: it has a share of its own (every gap there is one cell, so there are many more). */
-let winter = () => false;
-export function fortuneWinter(is: () => boolean) { winter = is; }
-/** The share of one-cell fillers that are cookies here, in percent. */
-export const fortuneShare = () => winter() ? tuning.fortuneChanceChristmas : tuning.fortuneChance;
 /** Admin, preview and check builds show the cookies whatever the date. */
 export function showFortunesAlways(on: boolean) { always = on; }
 export const fortunesOpen = (date = new Date()) => always || eventOpen(NEW_YEAR, date);
 export function isFortuneTile(tile?: { id: number; white: boolean; w: number; h: number }) {
-  return !!tile && tile.white && tile.w + tile.h === 2 && fortuneShare() > 0 && fortunesOpen() && tileRandom(tile.id, 21) * 100 < fortuneShare();
+  return !!tile && tile.white && tile.w + tile.h === 2 && tuning.fortuneChance > 0 && fortunesOpen() && tileRandom(tile.id, 21) * 100 < tuning.fortuneChance;
 }
 
 /** Cookies cracked this session, and the note each held. */
