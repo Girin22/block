@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fortuneSlot } from '../apps/play/src/fortune';
 import { eventOpen, fortuneText, fortuneYear, FORTUNES, HALLOWEEN, NEW_YEAR, pickFortune, type SeasonalEvent } from '../apps/play/src/events';
 
 describe('seasonal events', () => {
@@ -28,6 +29,12 @@ describe('seasonal events', () => {
 
   it('draws every note alike and never the same one twice in a row', () => {
     expect(FORTUNES).toHaveLength(10);
+    // One cookie in every ten one-cell fillers exactly, and never a long run without one.
+    let cookies = 0, run = 0, longest = 0;
+    for (let order = 0; order < 1000; order++) { if (fortuneSlot(order, 10)) { cookies++; run = 0; } else longest = Math.max(longest, ++run); if (order % 10 === 9) expect(cookies).toBe((order + 1) / 10); }
+    expect(longest).toBeLessThanOrEqual(18);
+    expect(fortuneSlot(3, 0)).toBe(false); expect(fortuneSlot(3, 100)).toBe(true);
+    expect(Array.from({ length: 1000 }, (_, order) => fortuneSlot(order, 90)).filter(Boolean)).toHaveLength(900);
     // The year in a note is the new year it is read in, whichever January that is.
     expect(fortuneYear(new Date(2027, 0, 1))).toBe(2027);
     expect(fortuneYear(new Date(2028, 0, 31))).toBe(2028);
