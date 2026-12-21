@@ -5,26 +5,32 @@ import { tuning } from './tuning';
 
 /**
  * Snow ducks (a Christmas option, tuning.giftWrap === 2; it and the gift blocks exclude each other).
- * Every space the player seals off is filled with one-cell pieces only, and those are not pavers: the
- * gap stays open until a pair of snow-duck tongs comes over, closes on it, and leaves a duck made of
- * snow sitting there. The tongs only show up when there is a gap to fill, work through the gaps one by
- * one in the order they appeared, and leave again; seal off a big space and a whole troop of ducks is
- * pressed out in a row.
+ * The fillers of a space the player seals off are not pavers here: every cell of one stays an open gap
+ * until a pair of snow-duck tongs comes over, closes on it, and leaves a duck made of snow sitting
+ * there. The tongs only show up when there is a gap to fill, work through the cells one by one in the
+ * order they appeared, and leave again; seal off a big space and a whole troop of ducks is pressed out
+ * in a row.
  *
- * The duck is a picture the filler wears (see tileArtwork), so the saved image shows the ducks as they
- * are on screen. A gap the tongs have not reached yet wears an empty picture.
+ * The space is filled as in any other environment, with one- and two-cell fillers (2026-12-21; before,
+ * with one-cell pieces only, which left a board of nothing but single white pavers once another
+ * environment was chosen, and gave the winter many more one-cell fillers to turn into fortune cookies).
+ * A two-cell filler is two ducks, one to a cell.
+ *
+ * The ducks are a picture the filler wears (see tileArtwork), so the saved image shows them as they
+ * are on screen. A cell the tongs have not reached yet is left empty in it.
  */
 export const ducksOn = () => tuning.giftWrap === 2;
 
-/** Fillers waiting for the tongs: still an open gap. */
+/** A duck's own number: its filler's first cell (the left or lower one of two) or the second. */
+export const duckCell = (id: number, index = 0) => id * 2 + index;
+/** Cells waiting for the tongs: still an open gap. */
 const waiting = new Set<number>();
-export const isWaiting = (id: number) => waiting.has(id);
 
 /** The duck pictures: the plain duck, and the duck in a Santa hat for Christmas Eve and Christmas Day. */
 const DUCK_IMAGES = [duckImage, santaDuckImage];
-let sources: (HTMLImageElement | undefined)[] | undefined, none = '';
-/** Drawn pictures by kind and whole degrees of lean. */
-const drawn = new Map<string, string>();
+let sources: (HTMLImageElement | undefined)[] | undefined;
+/** One duck by kind and whole degrees of lean, as drawn and as a picture; and the pictures of two-cell fillers. */
+const stamps = new Map<string, HTMLCanvasElement>(), drawn = new Map<string, string>(), pairs = new Map<string, string>();
 let preparing: Promise<void> | undefined;
 /** Check builds: the picker's second winter entry shows the ducks as on Christmas Day, whatever the date. */
 let santaForced = false;
@@ -35,32 +41,62 @@ export function prepareDucks() {
     const image = new Image();
     image.onload = () => resolve(image); image.onerror = () => resolve(undefined);
     image.src = url;
-  }))).then(images => { none = duckPicture(); sources = images; });
+  }))).then(images => { sources = images; });
 }
-/** The picture a one-cell filler wears while ducks are on, or nothing if they are off or not drawn yet. */
-export function duckArt(id: number) {
-  if (!ducksOn() || !sources) return undefined;
-  if (waiting.has(id)) return none;
-  // Plain ducks; on Christmas Eve and Christmas Day one in ten wears a Santa hat (2026-11-22: all of them
-  // in hats was too much), which ones being fixed by the tile. A tester can ask for hats on every duck.
-  const wanted = wearsHat(id) ? 1 : 0, kind = sources[wanted] ? wanted : 0, image = sources[kind];
-  if (!image) return undefined;
-  // The lean is fixed by the tile, so a duck keeps it across redraws and in the saved image.
-  // Each leans its own way within tuning.duckTilt degrees either side, so a row of them is not stamped.
-  const lean = Math.round((((Math.imul(id + 1, 2654435761) >>> 8) % 1001) / 500 - 1) * tuning.duckTilt), key = `${kind}:${lean}`;
+/**
+ * How the duck of one cell looks: plain, or in a Santa hat, and its lean in whole degrees.
+ * Plain ducks; on Christmas Eve and Christmas Day one in ten wears a Santa hat (2026-11-22: all of them
+ * in hats was too much), which ones being fixed by the cell. A tester can ask for hats on every duck.
+ * The lean is fixed by the cell too, so a duck keeps it across redraws and in the saved image: each
+ * leans its own way within tuning.duckTilt degrees either side, so a row of them is not stamped. The
+ * two ducks of a two-cell filler (`coarse`) take one of five leans, so their pictures stay few.
+ */
+function look(cell: number, coarse: boolean) {
+  const wanted = wearsHat(cell) ? 1 : 0, kind = sources![wanted] ? wanted : 0;
+  const share = ((Math.imul(cell + 1, 2654435761) >>> 8) % 1001) / 1001;
+  const lean = Math.round((coarse ? (Math.floor(share * 5) - 2) / 2 : share * 2 - 1) * tuning.duckTilt);
+  return `${kind}:${lean}`;
+}
+/** One duck, drawn once for its look. */
+function stamp(key: string) {
+  let canvas = stamps.get(key);
+  if (!canvas) { const [kind, lean] = key.split(':').map(Number); stamps.set(key, canvas = duckPicture(sources![kind], lean)); }
+  return canvas;
+}
+/** The picture of a two-cell filler: a duck in each cell the tongs have been to (`first` the left or lower one). */
+function pairPicture(flat: boolean, first?: string, second?: string) {
+  const key = `${flat ? 'flat' : 'tall'}|${first ?? ''}|${second ?? ''}`;
+  let picture = pairs.get(key);
+  if (picture) return picture;
+  const canvas = document.createElement('canvas'); canvas.width = flat ? LONG : SIZE; canvas.height = flat ? SIZE : LONG;
+  const context = canvas.getContext('2d')!;
+  // On screen the upper cell is further back: its duck is drawn first, so the lower one's shadow falls over it.
+  if (flat) { if (first) context.drawImage(stamp(first), 0, 0); if (second) context.drawImage(stamp(second), LONG - SIZE, 0); }
+  else { if (second) context.drawImage(stamp(second), 0, 0); if (first) context.drawImage(stamp(first), 0, LONG - SIZE); }
+  pairs.set(key, picture = canvas.toDataURL());
+  return picture;
+}
+/** The picture a filler wears while ducks are on, or nothing if they are off or not drawn yet. */
+export function duckArt(tile: { id: number; w: number; h: number }) {
+  if (!ducksOn() || !sources?.[0]) return undefined;
+  if (tile.w + tile.h > 2) {
+    const [first, second] = [0, 1].map(index => { const cell = duckCell(tile.id, index); return waiting.has(cell) ? undefined : look(cell, true); });
+    return pairPicture(tile.w === 2, first, second);
+  }
+  const cell = duckCell(tile.id), key = waiting.has(cell) ? '' : look(cell, false);
   let picture = drawn.get(key);
-  if (!picture) drawn.set(key, picture = duckPicture(image, lean));
+  if (!picture) drawn.set(key, picture = (key ? stamp(key) : duckPicture()).toDataURL());
   return picture;
 }
 /**
  * Draws every lean of the duck ahead of time, one picture at a time between frames. Each is drawn and
  * encoded once; done as the first duck of that lean was pressed out, it made a phone stutter just then.
  */
-/** Whether a tile's duck is to wear the hat: all of them (duckKind 1), or its share on the two days (and whenever duckKind 2 asks to see that). */
-const wearsHat = (id: number) => tuning.duckKind === 1 || ((tuning.duckKind === 2 || santaForced || santaDay()) && santaShare(id) < SANTA_SHARE);
-/** Whether this tile's duck is one in a Santa hat: it is pressed out with a brighter sound and a few sparkles (main.ts). */
-export function isSantaDuck(id: number) { return ducksOn() && !!sources?.[1] && wearsHat(id); }
-/** The share of ducks in Santa hats on the two days, and a tile's own steady number in [0, 1) to set against it. */
+/** Whether a cell's duck is to wear the hat: all of them (duckKind 1), or its share on the two days (and whenever duckKind 2 asks to see that). */
+const wearsHat = (cell: number) => tuning.duckKind === 1 || ((tuning.duckKind === 2 || santaForced || santaDay()) && santaShare(cell) < SANTA_SHARE);
+/** Whether this cell's duck is one in a Santa hat: it is pressed out with a brighter sound and a few sparkles (main.ts). */
+export function isSantaDuck(cell: number) { return ducksOn() && !!sources?.[1] && wearsHat(cell); }
+/** The share of ducks in Santa hats on the two days, and a cell's own steady number in [0, 1) to set against it. */
 export const SANTA_SHARE = 0.1;
 export const santaShare = (id: number) => (Math.imul(id + 7, 0x9e3779b1) >>> 0) / 4294967296;
 let warming = 0;
@@ -69,11 +105,19 @@ export function warmDucks() {
   void prepareDucks().then(() => {
     // The plain duck unless every duck wears a hat; both on the two days, when a few do.
     const kinds = (tuning.duckKind === 1 ? [1] : tuning.duckKind === 2 || santaForced || santaDay() ? [0, 1] : [0]).filter(kind => sources?.[kind]);
-    const range = Math.round(tuning.duckTilt); let turn = 0;
+    const range = Math.round(tuning.duckTilt), singles = kinds.length * (range * 2 + 1); let turn = 0;
+    // The plain ducks of a two-cell filler as well: its first duck alone, then every pair, lying and upright.
+    const coarse = kinds.includes(0) ? [...new Set([-2, -1, 0, 1, 2].map(step => `0:${Math.round(step / 2 * tuning.duckTilt)}`))] : [];
+    const both = coarse.flatMap(first => [undefined, ...coarse].map(second => [first, second] as const));
     const next = () => {
-      for (; turn < kinds.length * (range * 2 + 1); turn++) {
+      for (; turn < singles; turn++) {
         const kind = kinds[Math.floor(turn / (range * 2 + 1))], lean = turn % (range * 2 + 1) - range, key = `${kind}:${lean}`;
-        if (!drawn.has(key)) { drawn.set(key, duckPicture(sources![kind]!, lean)); turn++; warming = window.setTimeout(next, 60); return; }
+        if (!drawn.has(key)) { drawn.set(key, stamp(key).toDataURL()); turn++; warming = window.setTimeout(next, 60); return; }
+      }
+      for (; turn < singles + both.length * 2; turn++) {
+        const [first, second] = both[(turn - singles) >> 1], flat = (turn - singles) % 2 === 0, before = pairs.size;
+        pairPicture(flat, first, second);
+        if (pairs.size > before) { turn++; warming = window.setTimeout(next, 60); return; }
       }
       warming = 0;
     };
@@ -81,7 +125,8 @@ export function warmDucks() {
   });
 }
 
-const SIZE = 350;
+/** A one-cell picture's side in pixels (the cell and the bleed around it, tile-assets.ts TILE_BLEED), and a two-cell picture's long side. */
+const SIZE = 350, LONG = Math.round(SIZE * 2.18 / 1.18);
 /**
  * A snow duck (the planner's pictures, assets/images/christmas/snow-duck.png and snow-duck-santa.png),
  * all facing the same way but each leaning `lean` degrees.
@@ -92,7 +137,7 @@ const SIZE = 350;
 function duckPicture(duck?: HTMLImageElement, lean = 0) {
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = SIZE;
   const context = canvas.getContext('2d')!;
-  if (!duck) return canvas.toDataURL();
+  if (!duck) return canvas;
   // As large as the gap allows; its shadow falls to the lower left like the pavers'.
   const width = 256, height = width * duck.naturalHeight / duck.naturalWidth, left = (SIZE - width) / 2 + 2, top = 166 - height / 2;
   context.fillStyle = 'rgba(70,86,112,0.18)';
@@ -106,10 +151,11 @@ function duckPicture(duck?: HTMLImageElement, lean = 0) {
   lifted.drawImage(duck, -width / 2, -height * 0.85, width, height); lifted.setTransform(1, 0, 0, 1, 0, 0);
   lifted.globalCompositeOperation = 'source-atop'; lifted.fillStyle = 'rgba(255,255,255,0.24)'; lifted.fillRect(0, 0, SIZE, SIZE);
   context.drawImage(sheet, 0, 0);
-  return canvas.toDataURL();
+  return canvas;
 }
 
-interface Cell { id: number; x: number; y: number; }
+/** One cell of a filler: the filler's id, the cell's own number (duckCell) and where it is on the board. */
+interface Cell { id: number; cell: number; x: number; y: number; }
 export interface TongsHost {
   /** Where a board point is inside `parent`, in CSS pixels, and how wide one cell is; undefined while there is no board to stand on. */
   place(x: number, y: number): { x: number; y: number; cell: number } | undefined;
@@ -222,7 +268,7 @@ export class DuckTongs {
   /** New gaps to fill: they stay open until the tongs get to them. */
   add(cells: readonly Cell[], delay = 0) {
     if (!cells.length) return;
-    for (const cell of cells) { waiting.add(cell.id); this.queue.push({ id: cell.id, x: cell.x, y: cell.y }); }
+    for (const cell of cells) { waiting.add(cell.cell); this.queue.push({ ...cell }); }
     if (!this.at) this.startIn ??= delay;
     else if (this.phase === 'leave') this.setOff();
     // (Called back while fading out, they simply fade in again on the way to the new gap.)
@@ -277,7 +323,7 @@ export class DuckTongs {
     } else if (this.phase === 'open') {
       this.t = Math.min(1, this.t + dt * pace / OPEN); jaw = this.t * (2 - this.t); lift = 0.35 * this.t;
       // The duck is there only once the jaws have let go of it: it shows as they part, not before.
-      if (!this.released && this.t >= 0.35) { this.released = true; const done = this.queue.shift()!; waiting.delete(done.id); this.host.made(done); }
+      if (!this.released && this.t >= 0.35) { this.released = true; const done = this.queue.shift()!; waiting.delete(done.cell); this.host.made(done); }
       if (this.t >= 1) {
         if (this.queue.length) this.setOff();
         else { this.phase = 'leave'; this.t = 0; this.from = { ...at }; }

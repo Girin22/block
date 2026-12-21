@@ -58,6 +58,16 @@ export async function installNative(hooks: NativeHooks) {
   void App.addListener('appStateChange', ({ isActive }) => { if (isActive) hooks.shown(); else hooks.hidden(); });
 }
 
+/**
+ * Closes the app (the hidden loop timer has run out, loop-timer.ts). Only Android can: iOS gives an app
+ * no way to close itself, and a web page cannot close its tab; there the game is left paused and silent.
+ */
+export async function exitApp() {
+  if (platform !== 'android') return;
+  const { App } = await import('@capacitor/app');
+  await App.exitApp().catch(() => {});
+}
+
 /** Base64 of a blob slice; the slice size is a multiple of 3, so pieces join into one valid file. */
 function base64(blob: Blob) {
   return new Promise<string>((resolve, reject) => {

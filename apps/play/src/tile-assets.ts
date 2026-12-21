@@ -58,8 +58,8 @@ export function tileArtwork(tile: { id: number; white: boolean; w: number; h: nu
   // New Year: a fortune cookie lies in some one-cell gaps, in every environment (fortune.ts).
   const cookie = slot === 'single' ? fortuneArt(tile) : undefined;
   if (cookie) return { url: cookie, turn: false };
-  // Christmas snow ducks: a one-cell filler is a duck made of snow, or still an open gap (duck.ts).
-  const duck = skin === 'christmas' && slot === 'single' && tile.white ? duckArt(tile.id) : undefined;
+  // Christmas snow ducks: each cell of a filler is a duck made of snow, or still an open gap (duck.ts).
+  const duck = skin === 'christmas' && tile.white ? duckArt(tile) : undefined;
   if (duck) return { url: duck, turn: false };
   // Christmas gift blocks: a one-cell filler wears its wrapping, or its ornament once opened (gift.ts).
   const gift = skin === 'christmas' && slot === 'single' ? giftPicture(tile.id) : undefined;

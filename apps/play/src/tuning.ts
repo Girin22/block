@@ -61,7 +61,7 @@ export interface Tuning {
   snowArea: number;
   /** Auto stacking: seconds between one block landing and the next one being aimed. */
   autoInterval: number;
-  /** Christmas: what one-cell fillers are. 0 plain white pavers; 1 wrapped gifts that a tap opens onto an ornament; 2 snow ducks pressed out by tongs (spaces are then filled with one-cell pieces only). */
+  /** Christmas: what one-cell fillers are. 0 plain white pavers; 1 wrapped gifts that a tap opens onto an ornament; 2 snow ducks pressed out by tongs, one in each cell of every filler. */
   giftWrap: number;
   /** Christmas: share of one-cell fillers that come wrapped, in percent (the rest stay plain white). */
   giftChance: number;
@@ -97,13 +97,11 @@ export interface Tuning {
   duckTilt: number;
   /** New Year notes: share of one-cell fillers that are fortune cookies, in percent. */
   fortuneChance: number;
-  /** The same share in the winter environment, where every gap is one cell wide and so far more of them come up. */
-  fortuneChanceChristmas: number;
   /** New Year notes: seconds a note stays up once it has unrolled. */
   fortuneHold: number;
 }
 
-export const TUNING_DEFAULTS: Readonly<Tuning> = { rainSpeed: 1, rippleSize: 1, pauseGap: 1, fallSpeed: 1.1, fillSpeed: 1, typingSpeed: 14, inkSeconds: 0.6, pauseScale: 1, rhythmJitter: 1, stepFadeSeconds: 1.4, stepReadySeconds: 0.5, gestureHint: 1, onboardingSize: 1.5, onboardingPhoneScale: 0.8, introSweep: 1, introSweepSeconds: 6, stepSweepSeconds: 1.4, snowAmount: 90, snowSpeed: 1, snowWind: 0.25, snowSize: 1, snowAccumSeconds: 90, snowCover: 0.75, snowTracks: 1, snowTrackFrom: 18, snowTrackTo: 35, snowTrackDepth: 0.5, snowArea: 0, autoInterval: 0.9, giftWrap: 2, giftChance: 100, duckHeap: 0, duckHeapSpread: 50, duckFloor: 30, duckKind: 0, duckSound: 4, snowLights: 1, lightsColour: 0, lightsEffect: 3, lightsWire: 0, lightsPitch: 0.95, lightsSpan: 98, lightsZigzag: 0.18, lightsJitterY: 10, lightsJitterX: 0.025, duckTilt: 15, fortuneChance: 12, fortuneChanceChristmas: 4, fortuneHold: 6 };
+export const TUNING_DEFAULTS: Readonly<Tuning> = { rainSpeed: 1, rippleSize: 1, pauseGap: 1, fallSpeed: 1.1, fillSpeed: 1, typingSpeed: 14, inkSeconds: 0.6, pauseScale: 1, rhythmJitter: 1, stepFadeSeconds: 1.4, stepReadySeconds: 0.5, gestureHint: 1, onboardingSize: 1.5, onboardingPhoneScale: 0.8, introSweep: 1, introSweepSeconds: 6, stepSweepSeconds: 1.4, snowAmount: 90, snowSpeed: 1, snowWind: 0.25, snowSize: 1, snowAccumSeconds: 90, snowCover: 0.75, snowTracks: 1, snowTrackFrom: 18, snowTrackTo: 35, snowTrackDepth: 0.5, snowArea: 0, autoInterval: 0.9, giftWrap: 2, giftChance: 100, duckHeap: 0, duckHeapSpread: 50, duckFloor: 30, duckKind: 0, duckSound: 4, snowLights: 1, lightsColour: 0, lightsEffect: 3, lightsWire: 0, lightsPitch: 0.95, lightsSpan: 98, lightsZigzag: 0.18, lightsJitterY: 10, lightsJitterX: 0.025, duckTilt: 15, fortuneChance: 10, fortuneHold: 6 };
 
 /** A `choices` field is a switch between labelled values instead of a gauge. */
 export type TuningGroup = 'weather' | 'snow' | 'lights' | 'tracks' | 'gift' | 'fortune' | 'screen' | 'block' | 'auto' | 'onboarding';
@@ -135,7 +133,7 @@ export const TUNING_FIELDS: readonly TuningField[] = [
   { key: 'snowTrackDepth', group: 'tracks', label: '발자국이 생기는 눈 깊이', min: 0.1, max: 1, step: 0.05, unit: '', hint: v => `눈이 ${Math.round(v * 100)}% 쌓인 뒤부터 강아지가 지나감` },
   { key: 'snowTrackFrom', group: 'tracks', label: '지나가는 간격 (최소)', min: 3, max: 120, step: 1, unit: '초', hint: v => `강아지가 지나간 뒤 적어도 ${Math.round(v)}초는 조용함` },
   { key: 'snowTrackTo', group: 'tracks', label: '지나가는 간격 (최대)', min: 3, max: 180, step: 1, unit: '초', hint: v => `늦어도 ${Math.round(v)}초 안에는 다시 지나감 (최소보다 작으면 최소와 같게 봄)` },
-  { key: 'giftWrap', group: 'gift', label: '1칸 채움 꾸밈', min: 0, max: 2, step: 1, unit: '', hint: v => v === 1 ? '1칸 채움 블록이 포장된 선물로 놓이고, 누르면 포장이 뜯기며 오너먼트(산타모자·진저쿠키·별·반짝이는 공)가 박힌 흰 블록이 나옴' : v === 2 ? '빈 공간이 1칸짜리로만 채워지고, 블록 대신 눈오리 집게가 돌아다니며 한 칸씩 눈오리를 찍어 냄' : '1칸 채움 블록은 평소처럼 흰 블록', choices: [{ value: 0, label: '없음' }, { value: 1, label: '선물' }, { value: 2, label: '눈오리' }] },
+  { key: 'giftWrap', group: 'gift', label: '1칸 채움 꾸밈', min: 0, max: 2, step: 1, unit: '', hint: v => v === 1 ? '1칸 채움 블록이 포장된 선물로 놓이고, 누르면 포장이 뜯기며 오너먼트(산타모자·진저쿠키·별·반짝이는 공)가 박힌 흰 블록이 나옴' : v === 2 ? '채움 블록 대신 눈오리 집게가 돌아다니며 한 칸씩 눈오리를 찍어 냄 (2칸 채움은 눈오리 두 마리)' : '1칸 채움 블록은 평소처럼 흰 블록', choices: [{ value: 0, label: '없음' }, { value: 1, label: '선물' }, { value: 2, label: '눈오리' }] },
   { key: 'giftChance', group: 'gift', label: '선물이 나올 확률', min: 0, max: 100, step: 5, unit: '%', hint: v => v >= 100 ? '1칸 채움 블록이 모두 선물로 나옴' : v <= 0 ? '선물이 나오지 않음' : `1칸 채움 블록 100개 중 약 ${Math.round(v)}개가 선물로 나오고 나머지는 흰 블록` },
   { key: 'duckHeap', group: 'gift', label: '눈오리: 빈칸에 쌓이는 눈', min: 0, max: 100, step: 5, unit: '%', hint: v => v <= 0 ? '빈칸에 눈더미가 쌓이지 않고 집게가 바로 옴' : `집게가 오기 전 빈칸에 눈더미가 쌓임 (100%면 칸이 하얗게 덮일 만큼)` },
   { key: 'duckHeapSpread', group: 'gift', label: '눈오리: 눈더미 퍼짐', min: 0, max: 100, step: 5, unit: '%', hint: v => v <= 15 ? '칸 가운데에 봉긋하게 뭉침' : v >= 85 ? '칸 전체에 고르게 깔림' : '가운데가 두껍고 가장자리로 갈수록 옅어짐' },
@@ -143,8 +141,7 @@ export const TUNING_FIELDS: readonly TuningField[] = [
   { key: 'duckKind', group: 'gift', label: '눈오리: 그림', min: 0, max: 2, step: 1, unit: '', hint: v => v === 1 ? '날짜와 상관없이 모든 눈오리가 산타 모자를 씀 (확인용)' : v === 2 ? '날짜와 상관없이 12월 24일·25일의 모습: 열 마리 중 한 마리쯤이 산타 모자를 씀 (확인용)' : '기본 눈오리. 12월 24일·25일에는 열 마리 중 한 마리쯤이 산타 모자를 씀', choices: [{ value: 0, label: '날짜에 따라' }, { value: 2, label: '24·25일 모습' }, { value: 1, label: '모두 산타 모자' }] },
   { key: 'duckSound', group: 'gift', label: '눈오리: 찍히는 소리 (시안)', min: 0, max: 4, step: 1, unit: '', hint: v => v ? '눈을 꾹 누르는 뽀드득 소리 시안 (자동 쌓기를 켜 두면 눈오리가 찍힐 때마다 들림)' : '다른 채움 블록과 같은 벽돌 소리', choices: [{ value: 0, label: '벽돌' }, { value: 1, label: '1 뽀드득' }, { value: 2, label: '2 뽀득' }, { value: 3, label: '3 꾹' }, { value: 4, label: '4 뽀득 낮게' }] },
   { key: 'duckTilt', group: 'gift', label: '눈오리: 기울기 범위', min: 0, max: 25, step: 1, unit: '도', hint: v => v <= 0 ? '모든 눈오리가 똑바로 놓임' : `눈오리마다 ±${Math.round(v)}도 안에서 제각각 기울어 놓임` },
-  { key: 'fortuneChance', group: 'fortune', label: '포춘쿠키가 나올 확률 (기본)', min: 0, max: 100, step: 1, unit: '%', hint: v => v >= 100 ? '1칸 채움이 모두 포춘쿠키로 나옴 (확인용)' : v <= 0 ? '포춘쿠키가 나오지 않음' : `1칸 채움 100개 중 약 ${Math.round(v)}개가 포춘쿠키 (1월 한 달, 크리스마스를 뺀 모든 환경)` },
-  { key: 'fortuneChanceChristmas', group: 'fortune', label: '포춘쿠키가 나올 확률 (크리스마스)', min: 0, max: 100, step: 1, unit: '%', hint: v => v >= 100 ? '빈칸이 모두 포춘쿠키로 나옴 (확인용)' : v <= 0 ? '크리스마스 환경에서는 포춘쿠키가 나오지 않음' : `빈칸 100개 중 약 ${Math.round(v)}개가 포춘쿠키 (크리스마스 환경은 빈 공간이 모두 1칸으로 채워져 빈칸이 훨씬 많음)` },
+  { key: 'fortuneChance', group: 'fortune', label: '포춘쿠키가 나올 확률', min: 0, max: 100, step: 1, unit: '%', hint: v => v >= 100 ? '1칸 채움이 모두 포춘쿠키로 나옴 (확인용)' : v <= 0 ? '포춘쿠키가 나오지 않음' : `1칸 채움 100개 중 약 ${Math.round(v)}개가 포춘쿠키 (1월 한 달, 모든 환경에서 같음)` },
   { key: 'fortuneHold', group: 'fortune', label: '쪽지가 머무는 시간', min: 2, max: 20, step: 0.5, unit: '초', hint: v => `쪽지가 다 펼쳐진 뒤 ${v.toFixed(1)}초 머물다 사라짐` },
   { key: 'autoInterval', group: 'auto', label: '자동 쌓기 간격', min: 0.1, max: 3, step: 0.05, unit: '초', hint: v => `블록 하나가 놓이고 ${v.toFixed(2)}초 뒤에 다음 블록을 옮기기 시작함` },
   { key: 'pauseGap', group: 'screen', label: '일시정지 화면 상하 간격', min: 0.3, max: 2.5, step: 0.05, unit: '배', hint: v => `기본 간격(화면 높이의 3.8%, 14~34px)의 ${Math.round(v * 100)}%` },
