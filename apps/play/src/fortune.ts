@@ -1,6 +1,6 @@
 import cookieImage from '../../../assets/images/new-year/fortune-cookie.png?url';
 import openImage from '../../../assets/images/new-year/fortune-cookie-open.png?url';
-import { eventOpen, FORTUNES, NEW_YEAR, pickFortune } from './events';
+import { eventOpen, fortuneText, NEW_YEAR, pickFortune } from './events';
 import { tileRandom } from './halloween';
 import { tuning } from './tuning';
 
@@ -23,14 +23,14 @@ export function isFortuneTile(tile?: { id: number; white: boolean; w: number; h:
 /** Cookies cracked this session, and the note each held. */
 const opened = new Map<number, number>();
 let lastNote: number | undefined;
-export const fortuneNote = (id: number) => { const note = opened.get(id); return note === undefined ? undefined : FORTUNES[note]; };
+export const fortuneNote = (id: number) => { const note = opened.get(id); return note === undefined ? undefined : fortuneText(note); };
 /** Cracks a cookie and draws its note (never the one read just before). */
 export function crackFortune(id: number) {
   const note = pickFortune(lastNote); lastNote = note; opened.set(id, note);
-  return FORTUNES[note];
+  return fortuneText(note);
 }
 /** Any note, for a preview or admin "show it now". */
-export function anyFortune() { const note = pickFortune(lastNote); lastNote = note; return FORTUNES[note]; }
+export function anyFortune() { const note = pickFortune(lastNote); lastNote = note; return fortuneText(note); }
 /** A new session bakes every cookie whole again. */
 export function resetFortunes() { opened.clear(); }
 

@@ -1,4 +1,3 @@
-import { santaDay } from './events';
 import duckImage from '../../../assets/images/christmas/snow-duck.png?url';
 import santaDuckImage from '../../../assets/images/christmas/snow-duck-santa.png?url';
 import { tuning } from './tuning';
@@ -32,9 +31,6 @@ let sources: (HTMLImageElement | undefined)[] | undefined;
 /** One duck by kind and whole degrees of lean, as drawn and as a picture; and the pictures of two-cell fillers. */
 const stamps = new Map<string, HTMLCanvasElement>(), drawn = new Map<string, string>(), pairs = new Map<string, string>();
 let preparing: Promise<void> | undefined;
-/** Check builds: the picker's second winter entry shows the ducks as on Christmas Day, whatever the date. */
-let santaForced = false;
-export function forceSanta(on: boolean) { santaForced = on; }
 /** Loads the pictures once; until they are ready the fillers stay plain. */
 export function prepareDucks() {
   return preparing ??= Promise.all(DUCK_IMAGES.map(url => new Promise<HTMLImageElement | undefined>(resolve => {
@@ -45,8 +41,9 @@ export function prepareDucks() {
 }
 /**
  * How the duck of one cell looks: plain, or in a Santa hat, and its lean in whole degrees.
- * Plain ducks; on Christmas Eve and Christmas Day one in ten wears a Santa hat (2026-11-22: all of them
- * in hats was too much), which ones being fixed by the cell. A tester can ask for hats on every duck.
+ * Plain ducks, and one in ten in a Santa hat all winter long (2026-12-21; before, only on Christmas Eve
+ * and Christmas Day. 2026-11-22: all of them in hats was too much), which ones being fixed by the cell.
+ * A tester can ask for hats on every duck.
  * The lean is fixed by the cell too, so a duck keeps it across redraws and in the saved image: each
  * leans its own way within tuning.duckTilt degrees either side, so a row of them is not stamped. The
  * two ducks of a two-cell filler (`coarse`) take one of five leans, so their pictures stay few.
@@ -92,21 +89,22 @@ export function duckArt(tile: { id: number; w: number; h: number }) {
  * Draws every lean of the duck ahead of time, one picture at a time between frames. Each is drawn and
  * encoded once; done as the first duck of that lean was pressed out, it made a phone stutter just then.
  */
-/** Whether a cell's duck is to wear the hat: all of them (duckKind 1), or its share on the two days (and whenever duckKind 2 asks to see that). */
-const wearsHat = (cell: number) => tuning.duckKind === 1 || ((tuning.duckKind === 2 || santaForced || santaDay()) && santaShare(cell) < SANTA_SHARE);
+/** Whether a cell's duck is to wear the hat: all of them (duckKind 1), or its share of them. */
+const wearsHat = (cell: number) => tuning.duckKind === 1 || santaShare(cell) < SANTA_SHARE;
 /** Whether this cell's duck is one in a Santa hat: it is pressed out with a brighter sound and a few sparkles (main.ts). */
 export function isSantaDuck(cell: number) { return ducksOn() && !!sources?.[1] && wearsHat(cell); }
-/** The share of ducks in Santa hats on the two days, and a cell's own steady number in [0, 1) to set against it. */
+/** The share of ducks in Santa hats, and a cell's own steady number in [0, 1) to set against it. */
 export const SANTA_SHARE = 0.1;
 export const santaShare = (id: number) => (Math.imul(id + 7, 0x9e3779b1) >>> 0) / 4294967296;
 let warming = 0;
 export function warmDucks() {
   if (warming || !ducksOn()) return;
   void prepareDucks().then(() => {
-    // The plain duck unless every duck wears a hat; both on the two days, when a few do.
-    const kinds = (tuning.duckKind === 1 ? [1] : tuning.duckKind === 2 || santaForced || santaDay() ? [0, 1] : [0]).filter(kind => sources?.[kind]);
+    // Both ducks, as a few wear the hat; only that one when every duck does.
+    const kinds = (tuning.duckKind === 1 ? [1] : [0, 1]).filter(kind => sources?.[kind]);
     const range = Math.round(tuning.duckTilt), singles = kinds.length * (range * 2 + 1); let turn = 0;
     // The plain ducks of a two-cell filler as well: its first duck alone, then every pair, lying and upright.
+    // (A pair with a hat in it is drawn when it first comes up: there are too many to draw ahead.)
     const coarse = kinds.includes(0) ? [...new Set([-2, -1, 0, 1, 2].map(step => `0:${Math.round(step / 2 * tuning.duckTilt)}`))] : [];
     const both = coarse.flatMap(first => [undefined, ...coarse].map(second => [first, second] as const));
     const next = () => {
