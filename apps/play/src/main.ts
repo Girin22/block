@@ -16,7 +16,7 @@ import { Glitches } from './glitches';
 import { CHRISTMAS, eventOpen, HALLOWEEN, winterOf } from './events';
 import { duckCell, DuckTongs, ducksOn, isSantaDuck, prepareDucks, warmDucks } from './duck';
 import { giftsOn, isGiftTile, isOpened, openGift, prepareGifts, resetGifts, tearOpen } from './gift';
-import { anyFortune, crackFortune, crumble, FortuneNotes, fortuneNote, fortunesOpen, isFortuneTile, prepareFortunes, resetFortunes, showFortunesAlways } from './fortune';
+import { anyFortune, crackFortune, crumble, FortuneNotes, fortuneNote, fortunesOpen, fortuneTiles, isFortuneTile, prepareFortunes, resetFortunes, showFortunesAlways } from './fortune';
 import { Rain } from './rain';
 import { Snow, snowSpriteURLs } from './snow';
 import { AutoPlay } from './auto-stack';
@@ -178,6 +178,8 @@ if (admin) {
   setInterval(() => { audio.innerHTML = soundscape.status; }, 500);
 }
 let board = new Pavement(), started = new Date();
+// Fortune cookies are counted off among the one-cell fillers in the order they were laid (fortune.ts).
+fortuneTiles(() => board.tiles);
 const sound = new PlaySound({ pause: pausePopURL, resume: resumePopURL }, [stone01URL, stone02URL, stone03URL, stone04URL, stone05URL], { crack: cookieCrackURL, unroll: noteUnrollURL });
 // The iOS app plays the effects itself in the X environment, so they mix with another app's music (native.ts).
 const appEffects = nativeEffects({ pause: pausePopURL, resume: resumePopURL, hit0: stone01URL, hit1: stone02URL, hit2: stone03URL, hit3: stone04URL, hit4: stone05URL, crack: cookieCrackURL, unroll: noteUnrollURL });

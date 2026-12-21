@@ -11,14 +11,46 @@ import { tuning } from './tuning';
  * game stands still until the player touches the screen again.
  *
  * The cookie is the picture its filler wears (see tileArtwork), whole or broken, so the saved image shows
- * each cookie as it is on screen. Which fillers are cookies is fixed by the tile's id.
+ * each cookie as it is on screen.
+ *
+ * Which fillers are cookies is fixed by their place among the one-cell fillers, in the order they were
+ * laid (2026-12-21). They are counted off in groups (of ten at 10%), and one place in each group, picked
+ * by the group's number, is a cookie: one in ten exactly, and never a long run without one. Before, each
+ * tile's id decided by itself, and a loop of pinwheels, whose fillers are every fifth tile, went thirty
+ * gaps before its first cookie.
  */
 let always = false;
 /** Admin, preview and check builds show the cookies whatever the date. */
 export function showFortunesAlways(on: boolean) { always = on; }
 export const fortunesOpen = (date = new Date()) => always || eventOpen(NEW_YEAR, date);
-export function isFortuneTile(tile?: { id: number; white: boolean; w: number; h: number }) {
-  return !!tile && tile.white && tile.w + tile.h === 2 && tuning.fortuneChance > 0 && fortunesOpen() && tileRandom(tile.id, 21) * 100 < tuning.fortuneChance;
+/**
+ * Whether the one-cell filler laid `order`-th (from 0) is a cookie at `percent`. Up to 50% the fillers are
+ * counted off in groups of round(100 / percent) with one cookie in each; above it, the other way round,
+ * with one plain filler in each group. (So a share that does not divide 100 is met only nearly.)
+ */
+export function fortuneSlot(order: number, percent: number) {
+  if (percent <= 0) return false;
+  if (percent >= 100) return true;
+  const rare = percent <= 50, size = Math.max(2, Math.round(100 / (rare ? percent : 100 - percent))), group = Math.floor(order / size);
+  return (order % size === Math.floor(tileRandom(group, 21) * size)) === rare;
+}
+type Filler = { id: number; white: boolean; w: number; h: number };
+/** The board's tiles in the order they were laid (main.ts hands them over), and each one-cell filler's place among its kind. */
+let tilesOf: () => readonly Filler[] = () => [];
+export function fortuneTiles(tiles: () => readonly Filler[]) { tilesOf = tiles; }
+let counted: readonly Filler[] | undefined, upTo = 0;
+const places = new Map<number, number>();
+function placeOf(id: number) {
+  const tiles = tilesOf();
+  // A new session has a new board: the count starts over.
+  if (tiles !== counted || tiles.length < upTo) { counted = tiles; upTo = 0; places.clear(); }
+  for (; upTo < tiles.length; upTo++) { const tile = tiles[upTo]; if (tile.white && tile.w + tile.h === 2) places.set(tile.id, places.size); }
+  return places.get(id);
+}
+export function isFortuneTile(tile?: Filler) {
+  if (!tile || !tile.white || tile.w + tile.h !== 2 || tuning.fortuneChance <= 0 || !fortunesOpen()) return false;
+  const place = placeOf(tile.id);
+  return place !== undefined && fortuneSlot(place, tuning.fortuneChance);
 }
 
 /** Cookies cracked this session, and the note each held. */
