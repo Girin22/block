@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WIDTH } from '../packages/play-core';
-import { CHRISTMAS, eventOpen, santaDay, winterOf } from '../apps/play/src/events';
+import { CHRISTMAS, eventOpen, winterOf } from '../apps/play/src/events';
 import { SANTA_SHARE, santaShare } from '../apps/play/src/duck';
 import { coverDepth, GAIT, planWalk } from '../apps/play/src/snow';
 
@@ -83,12 +83,5 @@ describe('animal tracks', () => {
     for (let id = 1; id <= 5000; id++) { run = santaShare(id) < SANTA_SHARE ? run + 1 : 0; longest = Math.max(longest, run); }
     expect(longest).toBeLessThan(6);
     expect(santaShare(123)).toBe(santaShare(123));
-  });
-  it('puts Santa hats on the snow ducks on Christmas Eve and Christmas Day only', () => {
-    expect(santaDay(new Date(2026, 11, 24))).toBe(true);
-    expect(santaDay(new Date(2026, 11, 25, 23, 59))).toBe(true);
-    expect(santaDay(new Date(2026, 11, 23))).toBe(false);
-    expect(santaDay(new Date(2026, 11, 26))).toBe(false);
-    expect(santaDay(new Date(2027, 0, 24))).toBe(false);
   });
 });

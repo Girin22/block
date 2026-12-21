@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eventOpen, FORTUNES, HALLOWEEN, NEW_YEAR, pickFortune, type SeasonalEvent } from '../apps/play/src/events';
+import { eventOpen, fortuneText, fortuneYear, FORTUNES, HALLOWEEN, NEW_YEAR, pickFortune, type SeasonalEvent } from '../apps/play/src/events';
 
 describe('seasonal events', () => {
   it('opens Halloween from 24 October through 2 November, local time, every year', () => {
@@ -28,6 +28,13 @@ describe('seasonal events', () => {
 
   it('draws every note alike and never the same one twice in a row', () => {
     expect(FORTUNES).toHaveLength(10);
+    // The year in a note is the new year it is read in, whichever January that is.
+    expect(fortuneYear(new Date(2027, 0, 1))).toBe(2027);
+    expect(fortuneYear(new Date(2028, 0, 31))).toBe(2028);
+    expect(fortuneYear(new Date(2026, 11, 21))).toBe(2027);
+    expect(fortuneText(1, new Date(2027, 0, 5))).toBe('2027년에는 축하할 일이 많을 거예요.');
+    expect(fortuneText(9, new Date(2028, 0, 5))).toBe('“해볼까?”가 “해냈다!”로 바뀌는 2028!');
+    for (let index = 0; index < FORTUNES.length; index++) expect(fortuneText(index)).not.toContain('{');
     let seed = 7;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const counts = new Array(FORTUNES.length).fill(0);

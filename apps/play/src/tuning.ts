@@ -89,7 +89,7 @@ export interface Tuning {
   duckHeapSpread: number;
   /** Snow ducks: how much snow stays on the gap's floor around a finished duck, in percent (0: bare ground). */
   duckFloor: number;
-  /** Snow ducks: 0 the plain duck, 1 the duck in a Santa hat. */
+  /** Snow ducks: 0 one in ten in a Santa hat (all winter), 1 every duck in one (to look at them). */
   duckKind: number;
   /** Snow ducks: the sound of one being pressed out. 0 the stone hit every filler makes; 1-4 drafts of a snow crunch (crunch.ts). */
   duckSound: number;
@@ -138,7 +138,7 @@ export const TUNING_FIELDS: readonly TuningField[] = [
   { key: 'duckHeap', group: 'gift', label: '눈오리: 빈칸에 쌓이는 눈', min: 0, max: 100, step: 5, unit: '%', hint: v => v <= 0 ? '빈칸에 눈더미가 쌓이지 않고 집게가 바로 옴' : `집게가 오기 전 빈칸에 눈더미가 쌓임 (100%면 칸이 하얗게 덮일 만큼)` },
   { key: 'duckHeapSpread', group: 'gift', label: '눈오리: 눈더미 퍼짐', min: 0, max: 100, step: 5, unit: '%', hint: v => v <= 15 ? '칸 가운데에 봉긋하게 뭉침' : v >= 85 ? '칸 전체에 고르게 깔림' : '가운데가 두껍고 가장자리로 갈수록 옅어짐' },
   { key: 'duckFloor', group: 'gift', label: '눈오리: 주변에 남는 눈', min: 0, max: 100, step: 5, unit: '%', hint: v => v <= 0 ? '눈오리 주변 바닥에 눈이 남지 않음 (어두운 바닥 그대로)' : '눈오리를 만든 뒤 그 칸 바닥에 남는 눈의 양' },
-  { key: 'duckKind', group: 'gift', label: '눈오리: 그림', min: 0, max: 2, step: 1, unit: '', hint: v => v === 1 ? '날짜와 상관없이 모든 눈오리가 산타 모자를 씀 (확인용)' : v === 2 ? '날짜와 상관없이 12월 24일·25일의 모습: 열 마리 중 한 마리쯤이 산타 모자를 씀 (확인용)' : '기본 눈오리. 12월 24일·25일에는 열 마리 중 한 마리쯤이 산타 모자를 씀', choices: [{ value: 0, label: '날짜에 따라' }, { value: 2, label: '24·25일 모습' }, { value: 1, label: '모두 산타 모자' }] },
+  { key: 'duckKind', group: 'gift', label: '눈오리: 그림', min: 0, max: 1, step: 1, unit: '', hint: v => v === 1 ? '모든 눈오리가 산타 모자를 씀 (확인용)' : '겨울 내내 열 마리 중 한 마리쯤이 산타 모자를 씀', choices: [{ value: 0, label: '열에 하나 산타 모자' }, { value: 1, label: '모두 산타 모자' }] },
   { key: 'duckSound', group: 'gift', label: '눈오리: 찍히는 소리 (시안)', min: 0, max: 4, step: 1, unit: '', hint: v => v ? '눈을 꾹 누르는 뽀드득 소리 시안 (자동 쌓기를 켜 두면 눈오리가 찍힐 때마다 들림)' : '다른 채움 블록과 같은 벽돌 소리', choices: [{ value: 0, label: '벽돌' }, { value: 1, label: '1 뽀드득' }, { value: 2, label: '2 뽀득' }, { value: 3, label: '3 꾹' }, { value: 4, label: '4 뽀득 낮게' }] },
   { key: 'duckTilt', group: 'gift', label: '눈오리: 기울기 범위', min: 0, max: 25, step: 1, unit: '도', hint: v => v <= 0 ? '모든 눈오리가 똑바로 놓임' : `눈오리마다 ±${Math.round(v)}도 안에서 제각각 기울어 놓임` },
   { key: 'fortuneChance', group: 'fortune', label: '포춘쿠키가 나올 확률', min: 0, max: 100, step: 1, unit: '%', hint: v => v >= 100 ? '1칸 채움이 모두 포춘쿠키로 나옴 (확인용)' : v <= 0 ? '포춘쿠키가 나오지 않음' : `1칸 채움 100개 중 약 ${Math.round(v)}개가 포춘쿠키 (1월 한 달, 모든 환경에서 같음)` },
