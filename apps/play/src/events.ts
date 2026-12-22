@@ -12,8 +12,10 @@ export const HALLOWEEN: SeasonalEvent = { from: [10, 24], to: [11, 2] };
 /** Winter: snow from 25 November (the planner moved it up from 1 December, 2026-11-22) to the end of February (the 29th in a leap year). */
 export const CHRISTMAS: SeasonalEvent = { from: [11, 25], to: [2, 29] };
 
-/** New Year notes (2027-01): fortune cookies among the one-cell fillers, 1 January 00:00 to the end of 31 January. */
-export const NEW_YEAR: SeasonalEvent = { from: [1, 1], to: [1, 31] };
+/** New Year notes (2027-01): fortune cookies among the one-cell fillers, 1 January 00:00 to the end of 9 February. */
+// Through 9 February (the planner, 2026-12-22: to the end of the 2027 lunar new year holiday; before, 31 January).
+// The day is fixed, so later years end on 9 February too, wherever their lunar new year falls.
+export const NEW_YEAR: SeasonalEvent = { from: [1, 1], to: [2, 9] };
 /**
  * What the cookies' notes say, each as likely as the others (the planner's list, 2026-12-19). `{year}`
  * is the new year the note is read in (fortuneText), so the same notes serve every January.

@@ -23,8 +23,8 @@ describe('seasonal events', () => {
   it('opens the New Year notes from 1 January 00:00 through the end of 31 January', () => {
     expect(eventOpen(NEW_YEAR, new Date(2026, 11, 31, 23, 59))).toBe(false);
     expect(eventOpen(NEW_YEAR, new Date(2027, 0, 1, 0, 0))).toBe(true);
-    expect(eventOpen(NEW_YEAR, new Date(2027, 0, 31, 23, 59))).toBe(true);
-    expect(eventOpen(NEW_YEAR, new Date(2027, 1, 1, 0, 0))).toBe(false);
+    expect(eventOpen(NEW_YEAR, new Date(2027, 1, 9, 23, 59))).toBe(true);
+    expect(eventOpen(NEW_YEAR, new Date(2027, 1, 10, 0, 0))).toBe(false);
   });
 
   it('draws every note alike and never the same one twice in a row', () => {
